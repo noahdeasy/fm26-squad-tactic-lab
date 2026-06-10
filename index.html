@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>FM26 Squad Tactic Lab</title>
+    <link rel="stylesheet" href="styles.css?v=perf-deploy" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">26</div>
+          <div>
+            <h1>Squad Tactic Lab</h1>
+            <p>FM26 squad, tactic and recruitment analysis</p>
+          </div>
+        </div>
+
+        <section class="control-panel">
+          <label for="csvFile">Import squad CSV</label>
+          <input id="csvFile" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" />
+          <button id="sampleBtn" class="primary-btn" type="button">Load Sample Squad</button>
+          <button id="downloadSquadViewBtn" type="button">Download Squad View CSV</button>
+          <p id="importStatus" class="import-status">No file imported yet.</p>
+          <p class="hint">
+            CSV headers can include Player or Name, Age, Position and FM attributes such as Passing,
+            Vision, Work Rate, Pace, Finishing, Tackling and more.
+          </p>
+        </section>
+
+        <section class="control-panel">
+          <label for="transferFile">Import transfer shortlist</label>
+          <input id="transferFile" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" />
+          <button id="clearTransferBtn" type="button">Clear Transfer List</button>
+          <p id="transferStatus" class="import-status">No transfer shortlist loaded.</p>
+          <p class="hint">
+            Upload a Player Search or Shortlist export here. The Scouting tab will rank these targets against the role you choose.
+          </p>
+        </section>
+
+        <section class="control-panel">
+          <label for="listSaveName">Saved squad / transfer lists</label>
+          <input id="listSaveName" type="text" placeholder="List name" value="My saved list" />
+          <div class="button-row">
+            <button id="saveSquadListBtn" type="button">Save Squad</button>
+            <button id="saveTransferListBtn" type="button">Save Transfers</button>
+          </div>
+          <select id="savedSquadListSelect" aria-label="Saved squad lists"></select>
+          <div class="button-row">
+            <button id="loadSquadListBtn" type="button">Load Squad</button>
+            <button id="deleteSquadListBtn" type="button">Delete</button>
+          </div>
+          <select id="savedTransferListSelect" aria-label="Saved transfer lists"></select>
+          <div class="button-row">
+            <button id="loadTransferListBtn" type="button">Load Transfers</button>
+            <button id="deleteTransferListBtn" type="button">Delete</button>
+          </div>
+          <p id="listSaveStatus" class="import-status">Saved locally in this browser.</p>
+        </section>
+
+        <section class="control-panel">
+          <label for="phaseSelect">Depth phase</label>
+          <select id="phaseSelect">
+            <option value="ip">In Possession</option>
+            <option value="oop">Out of Possession</option>
+          </select>
+          <button id="addSlotBtn" class="primary-btn" type="button">Add Tactic Slot</button>
+          <button id="resetBoardBtn" type="button">Reset Board</button>
+          <p class="hint">
+            Switch phase to build each shape, then set the position and role for that phase.
+          </p>
+        </section>
+
+        <section class="control-panel">
+          <label for="roleSelect">Position / role finder</label>
+          <select id="roleSelect"></select>
+          <button id="downloadBtn" type="button">Export Analysis</button>
+          <button id="downloadDepthBtn" type="button">Export Depth Chart</button>
+          <button id="downloadTacticBriefBtn" type="button">Export Tactic Brief</button>
+        </section>
+
+        <section class="control-panel">
+          <label for="projectName">Project save</label>
+          <input id="projectName" type="text" placeholder="Save name" value="My tactic project" />
+          <button id="saveProjectBtn" class="primary-btn" type="button">Save Local Project</button>
+          <select id="projectSelect" aria-label="Saved projects"></select>
+          <div class="button-row">
+            <button id="loadProjectBtn" type="button">Load</button>
+            <button id="deleteProjectBtn" type="button">Delete</button>
+          </div>
+          <p class="hint">
+            Saved locally in this browser for now. Cloud accounts can be added later.
+          </p>
+        </section>
+      </aside>
+
+      <section class="workspace">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">Current squad model</p>
+            <h2 id="squadTitle">No squad loaded</h2>
+          </div>
+          <div class="metric-row">
+            <div>
+              <span id="playerCount">0</span>
+              <small>players</small>
+            </div>
+            <div>
+              <span id="avgAge">-</span>
+              <small>avg age</small>
+            </div>
+            <div>
+              <span id="tacticScore">-</span>
+              <small>tactic fit</small>
+            </div>
+          </div>
+        </header>
+
+        <nav class="tabs" aria-label="Analysis views">
+          <button class="tab active" type="button" data-view="overview">Tactic Board</button>
+          <button class="tab" type="button" data-view="recommend">Recommendation</button>
+          <button class="tab" type="button" data-view="roles">Best XI</button>
+          <button class="tab" type="button" data-view="depth">Depth</button>
+          <button class="tab" type="button" data-view="scouting">Scouting</button>
+          <button class="tab" type="button" data-view="reports">Reports</button>
+          <button class="tab" type="button" data-view="setup">FM Setup</button>
+          <button class="tab" type="button" data-view="business">Pricing</button>
+          <button class="tab" type="button" data-view="data">Data</button>
+        </nav>
+
+        <section id="overview" class="view active">
+          <div class="analysis-grid">
+            <section class="panel style-panel">
+              <div class="panel-head">
+                <h3>Role Editor</h3>
+                <span id="confidenceTag" class="tag">Custom tactic input</span>
+              </div>
+              <div id="tacticBuilder" class="tactic-builder"></div>
+            </section>
+
+            <section class="panel pitch-panel">
+              <div class="panel-head">
+                <h3>Tactic Board</h3>
+                <span id="systemTag" class="tag">Drag roles to shape</span>
+              </div>
+              <div id="pitch" class="pitch" aria-label="Football pitch system map"></div>
+            </section>
+          </div>
+
+          <section class="panel">
+            <div class="panel-head">
+              <h3>Tactic Fit Summary</h3>
+              <span class="tag">Squad against your tactic</span>
+            </div>
+            <div id="insights" class="insight-list"></div>
+          </section>
+
+          <div class="analysis-grid">
+            <section class="panel">
+              <div class="panel-head">
+                <h3>Squad Weakness Report</h3>
+                <span class="tag">Actionable gaps</span>
+              </div>
+              <div id="weaknessReport" class="ranking-list"></div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head">
+                <h3>Tactic Risk Warnings</h3>
+                <span class="tag">Before kick-off</span>
+              </div>
+              <div id="riskWarnings" class="ranking-list"></div>
+            </section>
+          </div>
+
+          <section class="panel">
+            <div class="panel-head">
+              <h3>Selected Slot Depth</h3>
+              <span id="selectedSlotTag" class="tag">Tap a role</span>
+            </div>
+            <div id="selectedSlotDepth" class="ranking-list"></div>
+          </section>
+        </section>
+
+        <section id="recommend" class="view">
+          <section class="panel">
+            <div class="panel-head">
+              <h3>Tactic Recommendation</h3>
+              <span id="recommendTag" class="tag">Squad fit + proven patterns</span>
+            </div>
+            <div class="recommend-actions">
+              <button id="applyRecommendedTacticBtn" class="primary-btn" type="button">Apply Recommended Tactic</button>
+              <span class="muted">Uses your uploaded squad, verified role weights and a balanced template score.</span>
+            </div>
+            <div id="tacticRecommendation" class="recommend-grid"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <h3>Downloadable Tactic Matches</h3>
+              <span id="libraryTag" class="tag">External library</span>
+            </div>
+            <p class="panel-intro">Curated FM26 tactics from public libraries, scored against your squad using the same role-fit model.</p>
+            <div id="tacticLibraryMatches" class="recommend-grid"></div>
+          </section>
+        </section>
+
+        <section id="roles" class="view">
+          <div class="analysis-grid">
+            <section class="panel">
+              <div class="panel-head">
+                <h3>Best XI For Your Tactic</h3>
+                <span class="tag">No duplicate players</span>
+              </div>
+              <div id="bestXi" class="role-list"></div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head">
+                <h3>Role Ranking</h3>
+                <span id="roleTag" class="tag">Select a role</span>
+              </div>
+              <div id="roleRanking" class="ranking-list"></div>
+            </section>
+          </div>
+        </section>
+
+        <section id="depth" class="view">
+          <section class="panel">
+            <div class="panel-head">
+              <h3>Tactic Depth Chart</h3>
+              <span class="tag">Every slot ranked</span>
+            </div>
+            <p class="panel-intro">A clean view of your best option and next two backups for every tactic slot. Open a row for the full depth list.</p>
+            <div id="depthChart" class="depth-chart"></div>
+          </section>
+        </section>
+
+        <section id="scouting" class="view">
+          <section class="panel">
+            <div class="panel-head">
+              <h3>Scout For Tactic Needs</h3>
+              <span id="scoutTargetTag" class="tag">Pick exact role</span>
+            </div>
+            <div class="scout-source">
+              <strong id="scoutSourceTitle">Ranking current squad</strong>
+              <p id="scoutSourceText" class="muted">Upload a transfer shortlist in the sidebar to rank external targets instead.</p>
+            </div>
+            <div class="scout-controls">
+              <label>
+                Phase
+                <select id="scoutPhase">
+                  <option value="ip">In Possession</option>
+                  <option value="oop">Out of Possession</option>
+                </select>
+              </label>
+              <label>
+                Position
+                <select id="scoutPosition"></select>
+              </label>
+              <label>
+                Role
+                <select id="scoutRole"></select>
+              </label>
+              <label>
+                Max age
+                <input id="maxAge" type="number" min="16" max="40" value="28" />
+              </label>
+              <label>
+                Minimum score
+                <input id="minScore" type="range" min="40" max="90" value="65" />
+              </label>
+              <span id="minScoreValue">65</span>
+            </div>
+            <div id="scoutTargetGuide" class="mini-guide"></div>
+            <div id="scoutList" class="ranking-list"></div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <h3>Transfer Upgrade Compare</h3>
+              <span id="transferCompareTag" class="tag">Squad vs target</span>
+            </div>
+            <div class="scout-controls transfer-compare-controls">
+              <label>
+                Squad player
+                <select id="transferCompareSquadSelect"></select>
+              </label>
+              <label>
+                Transfer target
+                <select id="transferCompareTargetSelect"></select>
+              </label>
+            </div>
+            <div id="transferComparePanel" class="ranking-list"></div>
+          </section>
+        </section>
+
+        <section id="reports" class="view">
+          <div class="analysis-grid">
+            <section class="panel">
+              <div class="panel-head">
+                <h3>Creator Report</h3>
+                <span class="tag">Export-ready</span>
+              </div>
+              <div id="reportSummary" class="report-grid"></div>
+              <div class="download-grid">
+                <button id="downloadCreatorReportBtn" type="button">Download Creator Report</button>
+                <button id="downloadShareCardBtn" type="button">Download Share Card</button>
+                <button id="downloadProjectJsonBtn" type="button">Download Project JSON</button>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head">
+                <h3>Tactic Comparison</h3>
+                <span class="tag">Local projects</span>
+              </div>
+              <div class="scout-controls">
+                <label>
+                  Compare against
+                  <select id="compareProjectSelect"></select>
+                </label>
+                <button id="compareProjectBtn" type="button">Compare</button>
+                <span id="compareTag" class="tag">No comparison</span>
+              </div>
+              <div id="comparisonPanel" class="ranking-list"></div>
+            </section>
+          </div>
+        </section>
+
+        <section id="setup" class="view">
+          <div class="analysis-grid">
+            <section class="panel">
+              <div class="panel-head">
+                <h3>FM26 Export Setup</h3>
+                <span class="tag">Plugin workflow</span>
+              </div>
+              <div class="download-grid">
+                <button id="downloadSetupPackBtn" class="primary-btn" type="button">Download Setup Pack</button>
+                <button id="setupSquadViewBtn" type="button">Squad Column Checklist</button>
+                <button id="downloadShortlistViewBtn" type="button">Scouting Column Checklist</button>
+                <button id="downloadTacticCaptureBtn" type="button">Tactic Capture View</button>
+              </div>
+              <div class="step-list">
+                <article>
+                  <strong>1. Download the FM Scout export plugin</strong>
+                  <p>FM26 no longer has the old reliable print-screen export route. Use FM26 Player Export by vinteset from FM Scout. It is a BepInEx plugin that exports the visible Squad or Player Search table to CSV and HTML.</p>
+                  <p><a href="https://www.fmscout.com/a-fm26-player-csv-export.html" target="_blank" rel="noreferrer">Open FM Scout FM26 Player Export</a></p>
+                </article>
+                <article>
+                  <strong>2. Install BepInEx and the plugin</strong>
+                  <p>FM Scout lists the requirement as FM26 on Steam/Windows plus BepInEx 6 for Unity IL2CPP. Install BepInEx in your Football Manager 26 game folder, launch FM26 once, then put FM26PlayerExport.dll inside BepInEx\plugins\FM26PlayerExport.</p>
+                </article>
+                <article>
+                  <strong>3. Set up the columns before exporting</strong>
+                  <p>The plugin exports the columns currently visible on screen, so the FM view matters. Use Squad Column Checklist for your own squad and Scouting Column Checklist for transfer targets. In FM, open Squad or Player Search, customise the table columns, then add the checklist attributes in the same order where possible.</p>
+                  <p>Make sure the view includes Player, Age and Position as well as the attributes. The app can still import without Position, but role scores are less useful because it cannot tell who naturally plays each position.</p>
+                </article>
+                <article>
+                  <strong>4. Export the visible list from FM26</strong>
+                  <p>Use the Squad screen for your club, or Scouting > Player Search / Shortlist for transfers. Show every player you want, select the rows if the plugin needs it, press F8 once to re-scan the table, then press Ctrl + P to export. Leave the mouse alone while it captures. On newer plugin builds, F9 may export instead; on older builds, F9 is only a diagnostic key.</p>
+                </article>
+                <article>
+                  <strong>5. Find the CSV</strong>
+                  <p>The plugin saves exports inside your Sports Interactive documents folder. Check Documents\Sports Interactive\Football Manager 2026 first, then Football Manager 26. Newer v4 builds may create an FM26PlayerExport by vinteset folder; older builds can save files directly as player_export_date_time.csv.</p>
+                </article>
+                <article>
+                  <strong>6. Upload it here</strong>
+                  <p>Come back to this website, click Import squad CSV at the top left, choose the exported CSV, TSV or TXT file, and the players will load into the analysis table. Use your squad export for tactic depth, or upload a shortlist export to rate transfer targets in the Scouting tab. If the export uses semicolons, the website will still detect it.</p>
+                </article>
+                <article>
+                  <strong>7. Rate squad or transfer targets</strong>
+                  <p>Build your tactic on the board, then use Best XI and Depth Chart for your squad. For recruitment, open Scouting, choose the exact phase, position and role you want, and the uploaded players are ranked 1-100 for that job.</p>
+                </article>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head">
+                <h3>Troubleshooting Export</h3>
+                <span class="tag">FM Scout tips</span>
+              </div>
+              <div class="step-list">
+                <article>
+                  <strong>CSV is empty or missing players</strong>
+                  <p>Press F8 in FM26 to re-scan the current screen, then press Ctrl + P again. If you press F9 and no CSV appears, your plugin version is probably using F9 for diagnostics only. Make sure you are on the Squad screen or Player Search screen and that the list is not filtered too tightly.</p>
+                </article>
+                <article>
+                  <strong>F9 works but no file appears</strong>
+                  <p>Your installed plugin may be the older 3.x build, where F9 only checks the first row and writes diagnostic logs. Use Ctrl + P to export, or download the newest plugin build from FM Scout if you want the newer hotkey behaviour.</p>
+                </article>
+                <article>
+                  <strong>Headers show as Col1, Col2, Col3</strong>
+                  <p>FM Scout says this means the plugin could not read the column names. Press F8, check the view is visible, then export again.</p>
+                </article>
+                <article>
+                  <strong>Export skips rows</strong>
+                  <p>After starting the export, avoid moving the mouse or scrolling manually. The plugin auto-scrolls the table and interference can cause skipped players.</p>
+                </article>
+                <article>
+                  <strong>Only one player exports</strong>
+                  <p>Make sure the full Squad or Player Search list is visible, remove tight filters, and select the rows you want before pressing Ctrl + P. If the export still captures one row, press F8 to re-scan the screen and try again.</p>
+                </article>
+                <article>
+                  <strong>Mac or non-Steam saves</strong>
+                  <p>The FM Scout page lists Steam/Windows as the supported requirement. Treat Mac, Epic or other setups as unconfirmed unless the plugin author updates support.</p>
+                </article>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head">
+                <h3>Can It Copy A Tactic Instantly?</h3>
+                <span class="tag">Current limit</span>
+              </div>
+              <div class="step-list">
+                <article>
+                  <strong>Not reliably as an FM tactic file yet</strong>
+                  <p>FM tactics and imported custom views are normally saved as game-specific files. This prototype should not pretend to generate a valid .fmf tactic until that format is properly supported.</p>
+                </article>
+                <article>
+                  <strong>What it can do now</strong>
+                  <p>It exports a tactic brief with your placed in-possession and out-of-possession positions, roles, selected players, scores and scouting gaps.</p>
+                </article>
+                <article>
+                  <strong>Best future version</strong>
+                  <p>Add an in-app tactic builder, let users upload their exported tactic file for parsing if possible, and only generate .fmf once the file format is confirmed.</p>
+                </article>
+              </div>
+            </section>
+          </div>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h3>How Player Scores Are Calculated</h3>
+            <span id="calcRoleTag" class="tag">Modelled role</span>
+          </div>
+          <div id="calculationGuide" class="formula-box"></div>
+          <p class="source-note">Default green/key and blue/preferred attributes are based on the public SortitoutSI FM26 role attribute guide. You can override any role in Custom Weighting.</p>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h3>Custom Weighting</h3>
+            <span id="customWeightTag" class="tag">Defaults active</span>
+          </div>
+          <div id="customWeightEditor" class="weight-editor"></div>
+        </section>
+        </section>
+
+        <section id="business" class="view">
+          <section class="panel">
+            <div class="panel-head">
+              <h3>Pricing</h3>
+              <span id="billingStatusTag" class="tag">Choose your plan</span>
+            </div>
+            <p class="panel-intro">Start free, then upgrade when you want deeper squad analysis, transfer comparisons and export-ready reports.</p>
+            <div class="tier-grid">
+              <article class="pricing-card" data-plan="free">
+                <strong>Free</strong>
+                <span class="tag">Try it first</span>
+                <p>Upload a squad, build your tactic, preview role scores, see basic depth and test scouting results.</p>
+                <small>No payment needed to see whether the tool works for your save.</small>
+              </article>
+              <article class="pricing-card" data-plan="pro">
+                <strong>Pro - GBP 4.99/mo</strong>
+                <span class="tag">Most players</span>
+                <p>Unlock full depth charts, unlimited scouting, recommended tactics, transfer upgrade comparisons, custom weights, saved projects and exports.</p>
+                <button class="checkout-btn primary-btn" type="button" data-plan="pro">Upgrade To Pro</button>
+                <small>Best for normal saves, rebuilds and transfer windows.</small>
+              </article>
+              <article class="pricing-card" data-plan="creator">
+                <strong>Creator - GBP 9.99/mo</strong>
+                <span class="tag">Content tools</span>
+                <p>Everything in Pro plus creator reports, share cards and cleaner outputs for videos, streams and save updates.</p>
+                <button class="checkout-btn primary-btn" type="button" data-plan="creator">Upgrade To Creator</button>
+                <small>Built for FM content creators and save storytellers.</small>
+              </article>
+              <article class="pricing-card" data-plan="lifetime">
+                <strong>Lifetime - GBP 39</strong>
+                <span class="tag">Launch offer</span>
+                <p>One-time permanent access for users who would rather avoid a subscription.</p>
+                <button class="checkout-btn" type="button" data-plan="lifetime">Get Lifetime Access</button>
+                <small>Early-user price while the product grows.</small>
+              </article>
+            </div>
+          </section>
+        </section>
+
+        <section id="data" class="view">
+          <section class="panel">
+            <div class="panel-head">
+              <h3>Loaded Players</h3>
+              <span id="dataTag" class="tag">0 rows</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Age</th>
+                    <th>Position</th>
+                    <th>Technical</th>
+                    <th>Mental</th>
+                    <th>Physical</th>
+                  </tr>
+                </thead>
+                <tbody id="playerTable"></tbody>
+              </table>
+            </div>
+          </section>
+        </section>
+      </section>
+    </main>
+
+    <script src="app.js?v=perf-deploy"></script>
+  </body>
+</html>
