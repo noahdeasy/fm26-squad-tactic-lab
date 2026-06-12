@@ -2,7 +2,7 @@ $ErrorActionPreference = "Stop"
 
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $port = 4173
-$url = "http://127.0.0.1:$port/index.html?v=perf-deploy"
+$url = "http://127.0.0.1:$port/index.html?v=saved-tactics"
 
 Set-Location $root
 

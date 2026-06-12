@@ -8,6 +8,7 @@ const state = {
   projects: [],
   savedSquadLists: [],
   savedTransferLists: [],
+  savedTactics: [],
   entitlement: { plan: "free", source: "default", code: "" },
   creatorLeads: [],
   paymentLinks: {},
@@ -24,6 +25,7 @@ const storageKey = "fm26SquadTacticLabProjects";
 const customProfilesKey = "fm26SquadTacticLabCustomProfiles";
 const savedSquadListsKey = "fm26SquadTacticLabSavedSquads";
 const savedTransferListsKey = "fm26SquadTacticLabSavedTransfers";
+const savedTacticsKey = "fm26SquadTacticLabSavedTactics";
 const entitlementKey = "fm26SquadTacticLabEntitlement";
 const creatorLeadsKey = "fm26SquadTacticLabCreatorLeads";
 const paymentLinksKey = "fm26SquadTacticLabPaymentLinks";
@@ -939,6 +941,12 @@ const els = {
   deleteSquadListBtn: document.querySelector("#deleteSquadListBtn"),
   deleteTransferListBtn: document.querySelector("#deleteTransferListBtn"),
   listSaveStatus: document.querySelector("#listSaveStatus"),
+  tacticSaveName: document.querySelector("#tacticSaveName"),
+  saveTacticBtn: document.querySelector("#saveTacticBtn"),
+  savedTacticSelect: document.querySelector("#savedTacticSelect"),
+  loadTacticBtn: document.querySelector("#loadTacticBtn"),
+  deleteTacticBtn: document.querySelector("#deleteTacticBtn"),
+  tacticSaveStatus: document.querySelector("#tacticSaveStatus"),
   sampleBtn: document.querySelector("#sampleBtn"),
   addSlotBtn: document.querySelector("#addSlotBtn"),
   resetBoardBtn: document.querySelector("#resetBoardBtn"),
@@ -1078,6 +1086,7 @@ function loadCustomProfiles() {
 function loadSavedPlayerLists() {
   state.savedSquadLists = safeJsonParse(localStorage.getItem(savedSquadListsKey) || "[]", []);
   state.savedTransferLists = safeJsonParse(localStorage.getItem(savedTransferListsKey) || "[]", []);
+  state.savedTactics = safeJsonParse(localStorage.getItem(savedTacticsKey) || "[]", []);
 }
 
 function loadEntitlement() {
@@ -1189,6 +1198,7 @@ function persistCustomProfiles() {
 function persistSavedPlayerLists() {
   localStorage.setItem(savedSquadListsKey, JSON.stringify(state.savedSquadLists));
   localStorage.setItem(savedTransferListsKey, JSON.stringify(state.savedTransferLists));
+  localStorage.setItem(savedTacticsKey, JSON.stringify(state.savedTactics));
 }
 
 function projectPayload(name) {
@@ -1202,6 +1212,7 @@ function projectPayload(name) {
     transferPlayers: cloneData(state.transferPlayers),
     savedSquadLists: cloneData(state.savedSquadLists),
     savedTransferLists: cloneData(state.savedTransferLists),
+    savedTactics: cloneData(state.savedTactics),
     entitlement: cloneData(state.entitlement),
     creatorLeads: cloneData(state.creatorLeads),
     paymentLinks: cloneData(state.paymentLinks),
@@ -1605,6 +1616,7 @@ function render() {
 
   renderTacticBuilder();
   renderSavedPlayerLists();
+  renderSavedTactics();
 
   if (state.activeView === "overview") {
     const xi = bestXi();
@@ -2440,7 +2452,12 @@ function listOptions(lists, emptyLabel) {
   return lists
     .slice()
     .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))
-    .map((list) => `<option value="${list.id}">${list.name} - ${list.players.length} players</option>`)
+    .map((list) => {
+      const countLabel = list.type === "tactic"
+        ? `${list.tacticSlots?.length || 0} slots`
+        : `${list.players?.length || 0} players`;
+      return `<option value="${list.id}">${list.name} - ${countLabel}</option>`;
+    })
     .join("") || `<option value="">${emptyLabel}</option>`;
 }
 
@@ -2453,6 +2470,12 @@ function renderSavedPlayerLists() {
   }
 }
 
+function renderSavedTactics() {
+  if (els.savedTacticSelect) {
+    els.savedTacticSelect.innerHTML = listOptions(state.savedTactics, "No saved tactics");
+  }
+}
+
 function savedListPayload(name, players, type) {
   return {
     id: `${type}-${Date.now()}-${Math.random().toString(16).slice(2)}`,
@@ -2460,7 +2483,20 @@ function savedListPayload(name, players, type) {
     name: name || (type === "squad" ? "Saved squad" : "Saved transfer list"),
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
-    players: cloneData(players)
+  players: cloneData(players)
+  };
+}
+
+function savedTacticPayload(name) {
+  ensureTacticSlots();
+  return {
+    id: `tactic-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+    type: "tactic",
+    name: name || "Saved tactic",
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    tacticSlots: cloneData(state.tacticSlots),
+    phase: state.phase
   };
 }
 
@@ -2484,10 +2520,30 @@ function savePlayerList(type) {
   if (els.listSaveStatus) els.listSaveStatus.textContent = `Saved ${players.length} ${type === "squad" ? "squad players" : "transfer targets"} as ${name}.`;
 }
 
+function saveTactic() {
+  ensureTacticSlots();
+  const name = els.tacticSaveName?.value?.trim() || "Saved tactic";
+  const existing = state.savedTactics.find((tactic) => normalise(tactic.name) === normalise(name));
+  if (existing) {
+    existing.updatedAt = new Date().toISOString();
+    existing.tacticSlots = cloneData(state.tacticSlots);
+    existing.phase = state.phase;
+  } else {
+    state.savedTactics.push(savedTacticPayload(name));
+  }
+  persistSavedPlayerLists();
+  renderSavedTactics();
+  if (els.tacticSaveStatus) els.tacticSaveStatus.textContent = `Saved tactic ${name}.`;
+}
+
 function selectedSavedList(type) {
   const select = type === "squad" ? els.savedSquadListSelect : els.savedTransferListSelect;
   const collection = type === "squad" ? state.savedSquadLists : state.savedTransferLists;
   return collection.find((list) => list.id === select?.value);
+}
+
+function selectedSavedTactic() {
+  return state.savedTactics.find((tactic) => tactic.id === els.savedTacticSelect?.value);
 }
 
 function loadPlayerList(type) {
@@ -2504,6 +2560,18 @@ function loadPlayerList(type) {
   render();
 }
 
+function loadTactic() {
+  const tactic = selectedSavedTactic();
+  if (!tactic) return;
+  state.tacticSlots = cloneData(tactic.tacticSlots || []);
+  state.phase = tactic.phase || "ip";
+  state.selectedSlot = 0;
+  ensureTacticSlots();
+  if (els.tacticSaveName) els.tacticSaveName.value = tactic.name;
+  if (els.tacticSaveStatus) els.tacticSaveStatus.textContent = `Loaded tactic ${tactic.name}.`;
+  render();
+}
+
 function deletePlayerList(type) {
   const list = selectedSavedList(type);
   if (!list) return;
@@ -2517,6 +2585,15 @@ function deletePlayerList(type) {
   if (els.listSaveStatus) els.listSaveStatus.textContent = `Deleted ${list.name}.`;
 }
 
+function deleteTactic() {
+  const tactic = selectedSavedTactic();
+  if (!tactic) return;
+  state.savedTactics = state.savedTactics.filter((saved) => saved.id !== tactic.id);
+  persistSavedPlayerLists();
+  renderSavedTactics();
+  if (els.tacticSaveStatus) els.tacticSaveStatus.textContent = `Deleted tactic ${tactic.name}.`;
+}
+
 function renderReportSummary() {
   if (!els.reportSummary) return;
   const xi = bestXi();
@@ -2527,6 +2604,7 @@ function renderReportSummary() {
     ["Current fit", state.players.length ? `${score}/100` : "Load squad"],
     ["Active phase", phaseLabels[state.phase]],
     ["Saved projects", String(state.projects.length)],
+    ["Saved tactics", String(state.savedTactics.length)],
     ["Best fit", best ? `${best.player.Name} as ${best.role[0]} ${best.role[1]} (${best.score})` : "No squad loaded"],
     ["Upgrade need", weak ? `${weak.role[0]} ${weak.role[1]} is ${weak.score}/100` : "No squad loaded"],
     ["Access", `${planLabel(currentPlan())} mode`]
@@ -2745,6 +2823,7 @@ function loadProject() {
   state.transferPlayers = cloneData(project.transferPlayers || []);
   if (project.savedSquadLists) state.savedSquadLists = cloneData(project.savedSquadLists);
   if (project.savedTransferLists) state.savedTransferLists = cloneData(project.savedTransferLists);
+  if (project.savedTactics) state.savedTactics = cloneData(project.savedTactics);
   if (project.entitlement) state.entitlement = cloneData(project.entitlement);
   if (project.creatorLeads) state.creatorLeads = cloneData(project.creatorLeads);
   if (project.paymentLinks) state.paymentLinks = { ...defaultPaymentLinks, ...cloneData(project.paymentLinks) };
@@ -3168,6 +3247,9 @@ els.loadSquadListBtn?.addEventListener("click", () => loadPlayerList("squad"));
 els.loadTransferListBtn?.addEventListener("click", () => loadPlayerList("transfer"));
 els.deleteSquadListBtn?.addEventListener("click", () => deletePlayerList("squad"));
 els.deleteTransferListBtn?.addEventListener("click", () => deletePlayerList("transfer"));
+els.saveTacticBtn?.addEventListener("click", saveTactic);
+els.loadTacticBtn?.addEventListener("click", loadTactic);
+els.deleteTacticBtn?.addEventListener("click", deleteTactic);
 els.downloadBtn.addEventListener("click", exportAnalysis);
 els.downloadDepthBtn.addEventListener("click", exportDepthChart);
 els.downloadSquadViewBtn.addEventListener("click", downloadSquadViewTemplate);

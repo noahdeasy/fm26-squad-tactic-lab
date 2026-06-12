@@ -56,7 +56,7 @@ Stripe needs a real public website URL. Do not use `127.0.0.1`, `localhost` or a
 
 The app has Stripe Payment Links built in for Pro monthly, Creator monthly and Lifetime GBP 39. For fully automatic unlocks after payment, move access checks to a backend with accounts, webhooks and server-side entitlements; frontend-only access checks are useful for testing and manual fulfilment but not secure.
 
-Owner access is hidden from consumers. Locally, open `index.html?v=perf-deploy&owner=OWNER-ACCESS-2026` to unlock owner mode in your browser.
+Owner access is hidden from consumers. Locally, open `index.html?v=saved-tactics&owner=OWNER-ACCESS-2026` to unlock owner mode in your browser.
 
 ## Scoring Model
 
@@ -90,7 +90,7 @@ The balance score favours pressing athleticism, creativity, defensive spine, wid
 
 ## Saved Lists
 
-The sidebar can save the currently loaded squad list or transfer shortlist by name. Lists are stored in browser `localStorage`, separate from full tactic projects, so users can reuse common squad/shortlist exports across different tactic tests.
+The sidebar can save the currently loaded squad list, transfer shortlist or tactic by name. Tactic saves store role, duty, position and pitch-shape data only, so users can reuse a tactic with different squads or transfer lists. Lists and tactics are stored in browser `localStorage`, separate from full tactic projects.
 
 Official FM26 material confirms separate in-possession and out-of-possession roles. Public FM26 role guides and role databases are used for the green/key and blue/preferred profiles, but SI's private exact weighting is not publicly bundled here. Explicit role profiles are included for major roles, with fallback approximations for the rest.
 
@@ -99,7 +99,7 @@ Official FM26 material confirms separate in-possession and out-of-possession rol
 For the most reliable local test, double-click `start-site.bat` and keep the terminal window open. It starts the site at:
 
 ```text
-http://127.0.0.1:4173/index.html?v=perf-deploy
+http://127.0.0.1:4173/index.html?v=saved-tactics
 ```
 
 If you prefer manual commands, run:

@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>FM26 Squad Tactic Lab</title>
-    <link rel="stylesheet" href="styles.css?v=perf-deploy" />
+    <link rel="stylesheet" href="styles.css?v=saved-tactics" />
   </head>
   <body>
     <main class="app-shell">
@@ -57,6 +57,18 @@
             <button id="deleteTransferListBtn" type="button">Delete</button>
           </div>
           <p id="listSaveStatus" class="import-status">Saved locally in this browser.</p>
+        </section>
+
+        <section class="control-panel">
+          <label for="tacticSaveName">Saved tactics</label>
+          <input id="tacticSaveName" type="text" placeholder="Tactic name" value="My tactic" />
+          <button id="saveTacticBtn" class="primary-btn" type="button">Save Tactic</button>
+          <select id="savedTacticSelect" aria-label="Saved tactics"></select>
+          <div class="button-row">
+            <button id="loadTacticBtn" type="button">Load Tactic</button>
+            <button id="deleteTacticBtn" type="button">Delete</button>
+          </div>
+          <p id="tacticSaveStatus" class="import-status">Saves roles, duties and positions only.</p>
         </section>
 
         <section class="control-panel">
@@ -514,6 +526,6 @@
       </section>
     </main>
 
-    <script src="app.js?v=perf-deploy"></script>
+    <script src="app.js?v=saved-tactics"></script>
   </body>
 </html>
