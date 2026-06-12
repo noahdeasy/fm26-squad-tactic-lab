@@ -2,7 +2,7 @@ $ErrorActionPreference = "Stop"
 
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $port = 4173
-$url = "http://127.0.0.1:$port/index.html?v=saved-tactics"
+$url = "http://127.0.0.1:$port/index.html?v=consumer-flow-2"
 
 Set-Location $root
 

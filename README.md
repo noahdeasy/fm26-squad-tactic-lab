@@ -56,7 +56,7 @@ Stripe needs a real public website URL. Do not use `127.0.0.1`, `localhost` or a
 
 The app has Stripe Payment Links built in for Pro monthly, Creator monthly and Lifetime GBP 39. For fully automatic unlocks after payment, move access checks to a backend with accounts, webhooks and server-side entitlements; frontend-only access checks are useful for testing and manual fulfilment but not secure.
 
-Owner access is hidden from consumers. Locally, open `index.html?v=saved-tactics&owner=OWNER-ACCESS-2026` to unlock owner mode in your browser.
+Owner access is hidden from consumers. Locally, open `index.html?v=consumer-flow-2&owner=OWNER-ACCESS-2026` to unlock owner mode in your browser.
 
 ## Scoring Model
 
@@ -92,6 +92,12 @@ The balance score favours pressing athleticism, creativity, defensive spine, wid
 
 The sidebar can save the currently loaded squad list, transfer shortlist or tactic by name. Tactic saves store role, duty, position and pitch-shape data only, so users can reuse a tactic with different squads or transfer lists. Lists and tactics are stored in browser `localStorage`, separate from full tactic projects.
 
+## Consumer Flow
+
+The first screen now guides new users through upload, tactic setup and the squad-fit report. Demo mode loads a sample squad, tactic template and transfer shortlist so users can understand the result before exporting from FM. Uploads show a health check with detected players, missing attributes, file quality and the best next step.
+
+Built-in tactic templates are starting points only. The main result is the Squad Fit Report: overall fit, best role fit, weakest role, transfer need, best XI, depth and scouting paths. Saved squads, saved tactics, transfer lists and projects appear in My Saves.
+
 Official FM26 material confirms separate in-possession and out-of-possession roles. Public FM26 role guides and role databases are used for the green/key and blue/preferred profiles, but SI's private exact weighting is not publicly bundled here. Explicit role profiles are included for major roles, with fallback approximations for the rest.
 
 ## Run Locally
@@ -99,7 +105,7 @@ Official FM26 material confirms separate in-possession and out-of-possession rol
 For the most reliable local test, double-click `start-site.bat` and keep the terminal window open. It starts the site at:
 
 ```text
-http://127.0.0.1:4173/index.html?v=saved-tactics
+http://127.0.0.1:4173/index.html?v=consumer-flow-2
 ```
 
 If you prefer manual commands, run:

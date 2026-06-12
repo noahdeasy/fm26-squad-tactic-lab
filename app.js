@@ -13,6 +13,7 @@ const state = {
   creatorLeads: [],
   paymentLinks: {},
   customProfiles: {},
+  sharedReport: null,
   scoutTarget: {
     phase: "ip",
     position: "ST",
@@ -67,6 +68,14 @@ const samplePlayers = [
   { Name: "Rafa Mendes", Age: 20, Position: "ST, AML", Finishing: 14, Dribbling: 15, Pace: 16, Acceleration: 16, OffTheBall: 14, Technique: 14, Composure: 12, Flair: 14 },
   { Name: "Owen Price", Age: 30, Position: "MR, AMR", Crossing: 16, Passing: 13, WorkRate: 15, Stamina: 14, Pace: 12, OffTheBall: 13, Teamwork: 15, Tackling: 11 },
   { Name: "Ivan Petrov", Age: 19, Position: "DM, DC", Tackling: 13, Marking: 13, Positioning: 14, Passing: 12, Decisions: 13, Strength: 14, Teamwork: 14, Pace: 11 }
+];
+
+const sampleTransferPlayers = [
+  { Name: "Theo Caron", Age: 23, Position: "DR, WBR", Tackling: 14, Marking: 13, Crossing: 16, Pace: 16, Stamina: 17, WorkRate: 16, Decisions: 13, Passing: 13 },
+  { Name: "Mateusz Zielinski", Age: 24, Position: "DC", Tackling: 16, Marking: 16, Heading: 15, Strength: 15, Pace: 14, Positioning: 16, Passing: 13, Decisions: 15 },
+  { Name: "Iker Lasa", Age: 22, Position: "MC, DM", Passing: 16, Vision: 15, Technique: 16, Decisions: 15, Teamwork: 15, WorkRate: 15, Tackling: 13 },
+  { Name: "Noah Martins", Age: 21, Position: "AML, AMR", Dribbling: 17, Pace: 17, Acceleration: 16, Crossing: 14, OffTheBall: 15, Finishing: 14, Flair: 16, Technique: 15 },
+  { Name: "Felix Brandt", Age: 25, Position: "ST", Finishing: 17, OffTheBall: 17, Pace: 15, Acceleration: 15, Heading: 14, Strength: 14, Composure: 16, WorkRate: 14 }
 ];
 
 const fmAttributeColumns = [
@@ -947,6 +956,17 @@ const els = {
   loadTacticBtn: document.querySelector("#loadTacticBtn"),
   deleteTacticBtn: document.querySelector("#deleteTacticBtn"),
   tacticSaveStatus: document.querySelector("#tacticSaveStatus"),
+  demoModeBtn: document.querySelector("#demoModeBtn"),
+  importHealth: document.querySelector("#importHealth"),
+  templateSelect: document.querySelector("#templateSelect"),
+  applyTemplateBtn: document.querySelector("#applyTemplateBtn"),
+  onboardingWizard: document.querySelector("#onboardingWizard"),
+  resultStatusTag: document.querySelector("#resultStatusTag"),
+  resultScreen: document.querySelector("#resultScreen"),
+  copyShareLinkBtn: document.querySelector("#copyShareLinkBtn"),
+  downloadReportSummaryBtn: document.querySelector("#downloadReportSummaryBtn"),
+  savesDashboardTag: document.querySelector("#savesDashboardTag"),
+  savesDashboard: document.querySelector("#savesDashboard"),
   sampleBtn: document.querySelector("#sampleBtn"),
   addSlotBtn: document.querySelector("#addSlotBtn"),
   resetBoardBtn: document.querySelector("#resetBoardBtn"),
@@ -1105,6 +1125,16 @@ function loadPaymentLinks() {
   };
 }
 
+function loadSharedReport() {
+  const match = String(window.location.hash || "").match(/^#report=(.+)$/);
+  if (!match) return;
+  try {
+    state.sharedReport = JSON.parse(decodeURIComponent(match[1]));
+  } catch {
+    state.sharedReport = null;
+  }
+}
+
 function persistEntitlement() {
   localStorage.setItem(entitlementKey, JSON.stringify(state.entitlement));
 }
@@ -1131,7 +1161,7 @@ function gateMessage(title, body, requiredPlan = "pro") {
       <div>
         <strong>${title}</strong>
         <p class="muted">${body}</p>
-        <button class="go-business-btn primary-btn" type="button" data-required-plan="${requiredPlan}">View Paid Options</button>
+        <button class="go-business-btn primary-btn" type="button" data-required-plan="${requiredPlan}">View Plans</button>
       </div>
     </article>
   `;
@@ -1600,6 +1630,230 @@ function tacticRecommendations() {
     .sort((a, b) => b.total - a.total);
 }
 
+function requiredImportAttributes() {
+  ensureTacticSlots();
+  const attrs = new Set(["Name", "Age", "Position"]);
+  getActiveRoles().forEach((role) => {
+    const profile = getRoleProfile(role[1], role[4], role[6]);
+    [...profile.essential, ...profile.preferred].forEach((attr) => attrs.add(attr));
+  });
+  return [...attrs];
+}
+
+function importHealth(players = state.players) {
+  if (!players.length) {
+    return {
+      label: "No squad loaded",
+      quality: "Waiting",
+      missingCount: 0,
+      next: "Upload your FM export or try demo mode."
+    };
+  }
+  const headers = new Set(players.flatMap((player) => Object.keys(player).map((key) => normalise(key))));
+  const required = requiredImportAttributes();
+  const missing = required.filter((attr) => !headers.has(normalise(attr)));
+  const quality = missing.length <= 2 ? "Good" : missing.length <= 6 ? "Usable" : "Needs work";
+  const next = missing.length <= 6 ? "Build or load your tactic." : "Check your FM export columns before judging ratings.";
+  return { label: `${players.length} players detected`, quality, missingCount: missing.length, missing: missing.slice(0, 6), next };
+}
+
+function renderImportHealth() {
+  if (!els.importHealth) return;
+  const health = importHealth();
+  els.importHealth.innerHTML = `
+    <div><strong>${health.label}</strong><span>${health.quality}</span></div>
+    <p>Missing attributes: ${health.missingCount}${health.missing?.length ? ` (${health.missing.join(", ")})` : ""}</p>
+    <p>${health.next}</p>
+  `;
+}
+
+function renderOnboardingWizard() {
+  if (!els.onboardingWizard) return;
+  const hasSquad = state.players.length > 0;
+  const hasTactic = state.tacticSlots.length > 0;
+  const hasResults = hasSquad && hasTactic;
+  const statuses = { upload: hasSquad, tactic: hasTactic, results: hasResults };
+  els.onboardingWizard.querySelectorAll(".wizard-step").forEach((step) => {
+    const isDone = statuses[step.dataset.step];
+    step.classList.toggle("done", Boolean(isDone));
+    step.classList.toggle("active", !isDone && (
+      step.dataset.step === "upload" ||
+      (step.dataset.step === "tactic" && hasSquad) ||
+      (step.dataset.step === "results" && hasSquad && hasTactic)
+    ));
+  });
+}
+
+function renderTemplateControls() {
+  if (!els.templateSelect) return;
+  const current = els.templateSelect.value || tacticTemplates[0]?.id;
+  els.templateSelect.innerHTML = tacticTemplates.map((template) => `
+    <option value="${template.id}" ${template.id === current ? "selected" : ""}>${template.name}</option>
+  `).join("");
+}
+
+function completeDemoPlayers(players) {
+  const required = new Set([
+    ...requiredImportAttributes(),
+    ...fmAttributeColumns.map(canonicalHeader)
+  ]);
+  return cloneData(players).map((player) => {
+    const completed = { ...player };
+    required.forEach((attr) => {
+      if (!["Name", "Age", "Position", "Club", "Nationality", "Value", "Wage"].includes(attr) && completed[attr] === undefined) {
+        completed[attr] = 10;
+      }
+    });
+    return completed;
+  });
+}
+
+function applyTemplate(templateId = els.templateSelect?.value, shouldRender = true) {
+  const template = tacticTemplates.find((item) => item.id === templateId);
+  if (!template) return;
+  state.tacticSlots = template.slots.map((slot) => normaliseSlot({ ...slot }));
+  state.phase = "ip";
+  state.selectedSlot = 0;
+  if (els.tacticSaveStatus) els.tacticSaveStatus.textContent = `Loaded template ${template.name}.`;
+  if (!shouldRender) return;
+  render();
+  document.querySelector(".tab[data-view='overview']")?.click();
+}
+
+function loadDemoMode() {
+  applyTemplate("433-gegenpress", false);
+  state.players = completeDemoPlayers(samplePlayers);
+  state.transferPlayers = completeDemoPlayers(sampleTransferPlayers);
+  if (els.importStatus) els.importStatus.textContent = `Demo loaded: ${state.players.length} squad players.`;
+  if (els.transferStatus) els.transferStatus.textContent = `Demo loaded: ${state.transferPlayers.length} transfer targets.`;
+  if (els.tacticSaveStatus) els.tacticSaveStatus.textContent = "Demo tactic loaded.";
+  render();
+  document.querySelector(".tab[data-view='overview']")?.click();
+}
+
+function reportSummaryData(xi = bestXi()) {
+  const scored = xi.filter((entry) => entry.score > 0);
+  const sortedStrong = scored.slice().sort((a, b) => b.score - a.score);
+  const sortedWeak = scored.slice().sort((a, b) => a.score - b.score);
+  const score = state.players.length ? averageTacticScore() : 0;
+  const weak = sortedWeak[0];
+  const transferNeed = weak ? `${weak.role[0]} ${weak.role[1]}` : "Load squad";
+  return {
+    score,
+    best: sortedStrong[0],
+    weak,
+    transferNeed,
+    depthCount: state.tacticSlots.length,
+    riskCount: currentTacticRiskWarnings().length
+  };
+}
+
+function renderResultScreen(xi = bestXi()) {
+  if (!els.resultScreen) return;
+  if (!state.players.length && state.sharedReport) {
+    if (els.resultStatusTag) els.resultStatusTag.textContent = "Shared report";
+    els.resultScreen.innerHTML = `
+      <article class="result-card result-primary">
+        <span>Shared squad fit</span>
+        <strong>${state.sharedReport.score || 0}/100</strong>
+        <p>Report created ${state.sharedReport.created || "recently"}.</p>
+      </article>
+      <article class="result-card">
+        <span>Best role fit</span>
+        <strong>${state.sharedReport.best || "Not included"}</strong>
+        <p>Open demo mode or upload your own squad to compare.</p>
+      </article>
+      <article class="result-card">
+        <span>Weakest role</span>
+        <strong>${state.sharedReport.weak || "Not included"}</strong>
+        <p>This is the clearest upgrade area in the shared report.</p>
+      </article>
+      <article class="result-card">
+        <span>Scout next</span>
+        <strong>${state.sharedReport.transferNeed || "Not included"}</strong>
+        <p>${state.sharedReport.roles || 0} tactic roles were included.</p>
+      </article>
+    `;
+    return;
+  }
+  if (!state.players.length) {
+    if (els.resultStatusTag) els.resultStatusTag.textContent = "Start here";
+    els.resultScreen.innerHTML = `
+      <article class="result-card result-primary">
+        <span>No squad loaded yet</span>
+        <strong>Try demo mode or upload your FM export.</strong>
+        <p>Once a squad is loaded, this becomes your quick read: overall fit, strongest role, weakest role and transfer priority.</p>
+      </article>
+    `;
+    return;
+  }
+  const report = reportSummaryData(xi);
+  if (els.resultStatusTag) els.resultStatusTag.textContent = `${report.score}/100 fit`;
+  els.resultScreen.innerHTML = `
+    <article class="result-card result-primary">
+      <span>Overall squad fit</span>
+      <strong>${report.score}/100</strong>
+      <p>${report.riskCount ? `${report.riskCount} practical risk warning${report.riskCount === 1 ? "" : "s"} flagged.` : "No major tactical risks flagged."}</p>
+    </article>
+    <article class="result-card">
+      <span>Best role fit</span>
+      <strong>${report.best ? `${report.best.player.Name} (${report.best.score})` : "No fit yet"}</strong>
+      <p>${report.best ? roleLabel(report.best.role) : "Load a squad and tactic."}</p>
+    </article>
+    <article class="result-card">
+      <span>Weakest role</span>
+      <strong>${report.weak ? `${roleLabel(report.weak.role)} (${report.weak.score})` : "No weak role"}</strong>
+      <p>${report.weak ? `${report.weak.player.Name} is currently the best fit there.` : "Every role is covered."}</p>
+    </article>
+    <article class="result-card">
+      <span>Scout next</span>
+      <strong>${report.transferNeed}</strong>
+      <p>Use Scouting to rank current players or transfer targets for this role.</p>
+    </article>
+  `;
+}
+
+async function copyShareLink() {
+  const report = reportSummaryData(bestXi());
+  const payload = {
+    score: report.score,
+    best: report.best ? `${report.best.player.Name} as ${roleLabel(report.best.role)} (${report.best.score})` : "No squad loaded",
+    weak: report.weak ? `${roleLabel(report.weak.role)} (${report.weak.score})` : "No squad loaded",
+    transferNeed: report.transferNeed,
+    roles: report.depthCount,
+    created: new Date().toISOString().slice(0, 10)
+  };
+  const encoded = encodeURIComponent(JSON.stringify(payload));
+  const url = `${window.location.origin}${window.location.pathname}?v=consumer-flow-2#report=${encoded}`;
+  try {
+    await navigator.clipboard.writeText(url);
+    if (els.importStatus) els.importStatus.textContent = "Shareable report link copied.";
+  } catch {
+    downloadText("fm26-share-link.txt", url);
+  }
+}
+
+function downloadReportSummary() {
+  const report = reportSummaryData(bestXi());
+  const risks = currentTacticRiskWarnings();
+  const lines = [
+    "FM26 Squad Fit Report",
+    "",
+    `Overall fit: ${state.players.length ? `${report.score}/100` : "No squad loaded"}`,
+    `Roles in tactic: ${report.depthCount}`,
+    `Best role fit: ${report.best ? `${report.best.player.Name} as ${roleLabel(report.best.role)} (${report.best.score})` : "No squad loaded"}`,
+    `Weakest role: ${report.weak ? `${roleLabel(report.weak.role)} with ${report.weak.player.Name} (${report.weak.score})` : "No squad loaded"}`,
+    `Top transfer need: ${report.transferNeed}`,
+    "",
+    "Risk warnings:",
+    ...(risks.length ? risks.map(([title, body]) => `- ${title}: ${body}`) : ["- No major risks flagged."]),
+    "",
+    "Best XI:",
+    ...bestXi().map(({ role, player, score }, index) => `${index + 1}. ${roleLabel(role)} - ${player.Name || "No player"} (${score})`)
+  ];
+  downloadText("fm26-squad-fit-report.txt", lines.join("\n"));
+}
+
 function render() {
   ensureTacticSlots();
   const roles = getActiveRoles();
@@ -1617,9 +1871,13 @@ function render() {
   renderTacticBuilder();
   renderSavedPlayerLists();
   renderSavedTactics();
+  renderTemplateControls();
+  renderImportHealth();
+  renderOnboardingWizard();
 
   if (state.activeView === "overview") {
     const xi = bestXi();
+    renderResultScreen(xi);
     renderPitch(xi);
     renderInsights(xi);
     renderWeaknessReport(xi);
@@ -1658,6 +1916,7 @@ function render() {
   if (state.activeView === "reports") {
     renderProjects();
     renderReportSummary();
+    renderSavesDashboard();
     return;
   }
 
@@ -1910,6 +2169,10 @@ function renderRiskWarnings() {
 }
 
 function renderBestXi() {
+  if (!state.players.length) {
+    els.bestXi.innerHTML = `<article class="insight"><div><strong>No squad loaded yet</strong><p class="muted">Upload your FM export or try demo mode to see the best XI for this tactic.</p></div></article>`;
+    return;
+  }
   els.bestXi.innerHTML = bestXi().map(({ role, player, score }) => `
     <article class="role-row">
       <div>
@@ -1924,6 +2187,11 @@ function renderBestXi() {
 function renderRoleRanking() {
   const role = getActiveRoles()[Number(els.roleSelect.value || 0)];
   els.roleTag.textContent = roleLabel(role);
+  if (!state.players.length) {
+    els.roleRanking.innerHTML = `<article class="insight"><div><strong>No squad loaded yet</strong><p class="muted">Upload a squad or try demo mode to rank players for ${roleLabel(role)}.</p></div></article>`;
+    renderCalculationGuide();
+    return;
+  }
   const rows = state.players
     .map((player) => ({ player, score: roleScore(player, role) }))
     .sort((a, b) => b.score - a.score)
@@ -1976,9 +2244,9 @@ function renderDepthChart() {
             `).join("")}
           </ol>
         </details>` : gateMessage("Full depth lists are Pro", "Free mode shows the starter and two backups. Upgrade for complete depth rows across every slot.", "pro")}
-      ` : `<div class="depth-backups"><span>Load a squad to see depth options</span></div>`}
+      ` : `<div class="depth-backups"><span>No squad loaded yet. Upload your FM export or try demo mode to fill this role.</span></div>`}
     </article>
-  `).join("") : `<article class="insight"><div><strong>No tactic slots</strong><p class="muted">Add positions to build a depth chart.</p></div></article>`;
+  `).join("") : `<article class="insight"><div><strong>No tactic slots yet</strong><p class="muted">Apply a tactic template or add positions to build your depth chart.</p></div></article>`;
   bindGateButtons();
 }
 
@@ -2009,7 +2277,7 @@ function renderTacticRecommendation() {
   if (!els.tacticRecommendation) return;
   if (!state.players.length) {
     els.recommendTag.textContent = "Load a squad";
-    els.tacticRecommendation.innerHTML = `<article class="insight"><div><strong>Load a squad first</strong><p class="muted">The recommendation needs your exported squad or shortlist attributes before it can score templates.</p></div></article>`;
+    els.tacticRecommendation.innerHTML = `<article class="insight"><div><strong>Load a squad first</strong><p class="muted">Try demo mode to preview recommendations instantly, or upload your FM export to score templates against your save.</p></div></article>`;
     return;
   }
   const recommendations = tacticRecommendations();
@@ -2189,7 +2457,7 @@ function renderScouting() {
       </div>
       <div class="score">${score}</div>
     </article>
-  `).join("") + (!hasAccess("pro") && sourcePlayers.length > rowLimit ? gateMessage("Unlimited scouting is Pro", "Free mode shows the top 5 role fits. Upgrade to see every matching transfer target and compare upgrades.", "pro") : "") : `<article class="insight"><div><strong>No matches</strong><p class="muted">${sourcePlayers.length ? "Lower the minimum score or max-age filter." : "Upload a squad or transfer shortlist first."}</p></div></article>`;
+  `).join("") + (!hasAccess("pro") && sourcePlayers.length > rowLimit ? gateMessage("Unlimited scouting is Pro", "Free mode shows the top 5 role fits. Upgrade to see every matching transfer target and compare upgrades.", "pro") : "") : `<article class="insight"><div><strong>${sourcePlayers.length ? "No matches" : "No players loaded yet"}</strong><p class="muted">${sourcePlayers.length ? "Lower the minimum score or max-age filter." : "Upload a squad, upload a transfer shortlist, or try demo mode to see the ranking."}</p></div></article>`;
   bindGateButtons();
 }
 
@@ -2476,6 +2744,33 @@ function renderSavedTactics() {
   }
 }
 
+function latestSavedName(items) {
+  return items
+    .slice()
+    .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))[0]?.name || "Nothing saved yet";
+}
+
+function renderSavesDashboard() {
+  if (!els.savesDashboard) return;
+  const stats = [
+    ["Saved squads", state.savedSquadLists.length, latestSavedName(state.savedSquadLists)],
+    ["Saved tactics", state.savedTactics.length, latestSavedName(state.savedTactics)],
+    ["Transfer lists", state.savedTransferLists.length, latestSavedName(state.savedTransferLists)],
+    ["Projects", state.projects.length, latestSavedName(state.projects)]
+  ];
+  if (els.savesDashboardTag) {
+    const total = state.savedSquadLists.length + state.savedTactics.length + state.savedTransferLists.length + state.projects.length;
+    els.savesDashboardTag.textContent = `${total} saved`;
+  }
+  els.savesDashboard.innerHTML = stats.map(([label, count, latest]) => `
+    <article class="save-stat">
+      <span>${label}</span>
+      <strong>${count}</strong>
+      <p class="muted">${latest}</p>
+    </article>
+  `).join("");
+}
+
 function savedListPayload(name, players, type) {
   return {
     id: `${type}-${Date.now()}-${Math.random().toString(16).slice(2)}`,
@@ -2483,7 +2778,7 @@ function savedListPayload(name, players, type) {
     name: name || (type === "squad" ? "Saved squad" : "Saved transfer list"),
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
-  players: cloneData(players)
+    players: cloneData(players)
   };
 }
 
@@ -2517,6 +2812,7 @@ function savePlayerList(type) {
   }
   persistSavedPlayerLists();
   renderSavedPlayerLists();
+  renderSavesDashboard();
   if (els.listSaveStatus) els.listSaveStatus.textContent = `Saved ${players.length} ${type === "squad" ? "squad players" : "transfer targets"} as ${name}.`;
 }
 
@@ -2533,6 +2829,7 @@ function saveTactic() {
   }
   persistSavedPlayerLists();
   renderSavedTactics();
+  renderSavesDashboard();
   if (els.tacticSaveStatus) els.tacticSaveStatus.textContent = `Saved tactic ${name}.`;
 }
 
@@ -2582,6 +2879,7 @@ function deletePlayerList(type) {
   }
   persistSavedPlayerLists();
   renderSavedPlayerLists();
+  renderSavesDashboard();
   if (els.listSaveStatus) els.listSaveStatus.textContent = `Deleted ${list.name}.`;
 }
 
@@ -2591,6 +2889,7 @@ function deleteTactic() {
   state.savedTactics = state.savedTactics.filter((saved) => saved.id !== tactic.id);
   persistSavedPlayerLists();
   renderSavedTactics();
+  renderSavesDashboard();
   if (els.tacticSaveStatus) els.tacticSaveStatus.textContent = `Deleted tactic ${tactic.name}.`;
 }
 
@@ -2619,7 +2918,7 @@ function renderReportSummary() {
 
 function requireAccess(requiredPlan, featureName) {
   if (hasAccess(requiredPlan)) return true;
-  if (els.licenceStatus) els.licenceStatus.textContent = `${featureName} needs ${planLabel(requiredPlan)} access. Use the Business tab to upgrade or enter a code.`;
+  if (els.licenceStatus) els.licenceStatus.textContent = `${featureName} needs ${planLabel(requiredPlan)} access. Open Pricing to upgrade or enter your access code.`;
   document.querySelector('.tab[data-view="business"]')?.click();
   return false;
 }
@@ -3124,10 +3423,15 @@ document.querySelectorAll(".tab").forEach((tab) => {
 });
 
 els.sampleBtn.addEventListener("click", () => {
-  state.players = samplePlayers;
+  state.players = completeDemoPlayers(samplePlayers);
   if (els.importStatus) els.importStatus.textContent = `Loaded ${state.players.length} sample players.`;
   render();
 });
+
+els.demoModeBtn?.addEventListener("click", loadDemoMode);
+els.applyTemplateBtn?.addEventListener("click", () => applyTemplate());
+els.copyShareLinkBtn?.addEventListener("click", copyShareLink);
+els.downloadReportSummaryBtn?.addEventListener("click", downloadReportSummary);
 
 function importStatusText(players, fileName, label) {
   const missingPositions = players.filter((player) => !player.Position).length;
@@ -3292,5 +3596,6 @@ loadSavedPlayerLists();
 loadEntitlement();
 loadCreatorLeads();
 loadPaymentLinks();
+loadSharedReport();
 applyHiddenOwnerAccess();
 render();
