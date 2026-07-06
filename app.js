@@ -940,6 +940,8 @@ const els = {
   transferFile: document.querySelector("#transferFile"),
   transferStatus: document.querySelector("#transferStatus"),
   clearTransferBtn: document.querySelector("#clearTransferBtn"),
+  downloadSetupPackSidebarBtn: document.querySelector("#downloadSetupPackSidebarBtn"),
+  goSetupBtn: document.querySelector("#goSetupBtn"),
   listSaveName: document.querySelector("#listSaveName"),
   saveSquadListBtn: document.querySelector("#saveSquadListBtn"),
   saveTransferListBtn: document.querySelector("#saveTransferListBtn"),
@@ -961,6 +963,10 @@ const els = {
   templateSelect: document.querySelector("#templateSelect"),
   applyTemplateBtn: document.querySelector("#applyTemplateBtn"),
   onboardingWizard: document.querySelector("#onboardingWizard"),
+  quickSetupBtn: document.querySelector("#quickSetupBtn"),
+  quickUploadSquadBtn: document.querySelector("#quickUploadSquadBtn"),
+  quickTacticBtn: document.querySelector("#quickTacticBtn"),
+  quickDemoBtn: document.querySelector("#quickDemoBtn"),
   resultStatusTag: document.querySelector("#resultStatusTag"),
   resultScreen: document.querySelector("#resultScreen"),
   copyShareLinkBtn: document.querySelector("#copyShareLinkBtn"),
@@ -1824,7 +1830,7 @@ async function copyShareLink() {
     created: new Date().toISOString().slice(0, 10)
   };
   const encoded = encodeURIComponent(JSON.stringify(payload));
-  const url = `${window.location.origin}${window.location.pathname}?v=consumer-flow-2#report=${encoded}`;
+  const url = `${window.location.origin}${window.location.pathname}?v=usability-flow#report=${encoded}`;
   try {
     await navigator.clipboard.writeText(url);
     if (els.importStatus) els.importStatus.textContent = "Shareable report link copied.";
@@ -3412,6 +3418,11 @@ function openEmailDraft() {
   window.location.href = `mailto:${encodeURIComponent(contact)}?subject=${subject}&body=${body}`;
 }
 
+function openView(viewId) {
+  const tab = document.querySelector(`.tab[data-view="${viewId}"]`);
+  if (tab) tab.click();
+}
+
 document.querySelectorAll(".tab").forEach((tab) => {
   tab.addEventListener("click", () => {
     document.querySelectorAll(".tab, .view").forEach((item) => item.classList.remove("active"));
@@ -3429,6 +3440,18 @@ els.sampleBtn.addEventListener("click", () => {
 });
 
 els.demoModeBtn?.addEventListener("click", loadDemoMode);
+els.quickDemoBtn?.addEventListener("click", loadDemoMode);
+els.quickUploadSquadBtn?.addEventListener("click", () => els.csvFile?.click());
+els.quickSetupBtn?.addEventListener("click", () => {
+  downloadSetupPack();
+  openView("setup");
+});
+els.quickTacticBtn?.addEventListener("click", () => {
+  openView("overview");
+  document.querySelector(".style-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
+});
+els.downloadSetupPackSidebarBtn?.addEventListener("click", downloadSetupPack);
+els.goSetupBtn?.addEventListener("click", () => openView("setup"));
 els.applyTemplateBtn?.addEventListener("click", () => applyTemplate());
 els.copyShareLinkBtn?.addEventListener("click", copyShareLink);
 els.downloadReportSummaryBtn?.addEventListener("click", downloadReportSummary);

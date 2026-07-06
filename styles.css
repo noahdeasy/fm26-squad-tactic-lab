@@ -123,6 +123,33 @@ small,
   background: rgba(255, 255, 255, .025);
 }
 
+.priority-panel {
+  border-color: rgba(120, 212, 121, .34);
+  background: linear-gradient(180deg, rgba(120, 212, 121, .075), rgba(255, 255, 255, .025));
+}
+
+.sidebar-section-label,
+.control-panel summary {
+  color: #dff7df;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.control-panel summary {
+  cursor: pointer;
+  list-style: none;
+}
+
+.control-panel summary::-webkit-details-marker {
+  display: none;
+}
+
+.save-panel {
+  border-color: rgba(102, 195, 220, .2);
+}
+
 .button-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -269,6 +296,10 @@ button:focus-visible {
   color: var(--text);
 }
 
+.advanced-tab {
+  opacity: .72;
+}
+
 .view {
   display: none;
   padding: 24px 28px 34px;
@@ -352,6 +383,50 @@ button:focus-visible {
 .wizard-step.done {
   border-color: rgba(120, 212, 121, .42);
   background: rgba(120, 212, 121, .08);
+}
+
+.quick-start {
+  margin-bottom: 18px;
+}
+
+.quick-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  padding: 14px;
+}
+
+.quick-card {
+  display: grid;
+  gap: 9px;
+  align-content: start;
+  min-height: 210px;
+  padding: 14px;
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, .025);
+}
+
+.quick-card span {
+  color: var(--green-2);
+  font-size: 12px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.quick-card strong {
+  font-size: 17px;
+  line-height: 1.2;
+}
+
+.quick-card p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.42;
+}
+
+.quick-card button {
+  margin-top: auto;
 }
 
 .health-card {
@@ -1196,6 +1271,7 @@ tbody tr:hover {
   .payment-link-console,
   .outreach-grid,
   .wizard-panel,
+  .quick-grid,
   .result-grid,
   .saves-dashboard,
   .button-row {
@@ -1242,6 +1318,7 @@ tbody tr:hover {
   .billing-console,
   .payment-link-console,
   .outreach-grid,
+  .quick-grid,
   .result-grid,
   .saves-dashboard,
   .slot-controls {
@@ -1259,6 +1336,7 @@ tbody tr:hover {
   }
 
   .wizard-step,
+  .quick-card,
   .result-card,
   .save-stat {
     min-height: auto;

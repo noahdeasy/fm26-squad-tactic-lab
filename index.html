@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>FM26 Squad Tactic Lab</title>
-    <link rel="stylesheet" href="styles.css?v=consumer-flow-2" />
+    <link rel="stylesheet" href="styles.css?v=usability-flow" />
   </head>
   <body>
     <main class="app-shell">
@@ -17,32 +17,34 @@
           </div>
         </div>
 
-        <section class="control-panel">
-          <label for="csvFile">Import squad CSV</label>
+        <section class="control-panel priority-panel">
+          <span class="sidebar-section-label">1. Start here</span>
+          <button id="downloadSetupPackSidebarBtn" class="primary-btn" type="button">Download FM Export Pack</button>
+          <button id="goSetupBtn" type="button">Show Export Instructions</button>
+          <label for="csvFile">Upload your squad export</label>
           <input id="csvFile" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" />
-          <button id="sampleBtn" class="primary-btn" type="button">Load Sample Squad</button>
           <button id="demoModeBtn" type="button">Try Demo Mode</button>
-          <button id="downloadSquadViewBtn" type="button">Download Squad View CSV</button>
           <p id="importStatus" class="import-status">No file imported yet.</p>
           <div id="importHealth" class="health-card"></div>
           <p class="hint">
-            CSV headers can include Player or Name, Age, Position and FM attributes such as Passing,
-            Vision, Work Rate, Pace, Finishing, Tackling and more.
+            New users should download the export pack first, follow the FM setup guide, then upload the CSV made by the FM Scout plugin.
           </p>
         </section>
 
         <section class="control-panel">
-          <label for="transferFile">Import transfer shortlist</label>
+          <span class="sidebar-section-label">2. Transfer shortlist</span>
+          <label for="transferFile">Upload transfer shortlist export</label>
           <input id="transferFile" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" />
           <button id="clearTransferBtn" type="button">Clear Transfer List</button>
           <p id="transferStatus" class="import-status">No transfer shortlist loaded.</p>
           <p class="hint">
-            Upload a Player Search or Shortlist export here. The Scouting tab will rank these targets against the role you choose.
+            Optional. Upload this when you want the Transfers page to rank signings for a role.
           </p>
         </section>
 
-        <section class="control-panel">
-          <label for="listSaveName">Saved squad / transfer lists</label>
+        <details class="control-panel save-panel" open>
+          <summary>Save or load your files</summary>
+          <label for="listSaveName">Save name</label>
           <input id="listSaveName" type="text" placeholder="List name" value="My saved list" />
           <div class="button-row">
             <button id="saveSquadListBtn" type="button">Save Squad</button>
@@ -59,10 +61,11 @@
             <button id="deleteTransferListBtn" type="button">Delete</button>
           </div>
           <p id="listSaveStatus" class="import-status">Saved locally in this browser.</p>
-        </section>
+        </details>
 
-        <section class="control-panel">
-          <label for="tacticSaveName">Saved tactics</label>
+        <details class="control-panel save-panel" open>
+          <summary>Save or load a tactic</summary>
+          <label for="tacticSaveName">Tactic name</label>
           <input id="tacticSaveName" type="text" placeholder="Tactic name" value="My tactic" />
           <button id="saveTacticBtn" class="primary-btn" type="button">Save Tactic</button>
           <select id="savedTacticSelect" aria-label="Saved tactics"></select>
@@ -71,10 +74,11 @@
             <button id="deleteTacticBtn" type="button">Delete</button>
           </div>
           <p id="tacticSaveStatus" class="import-status">Saves roles, duties and positions only.</p>
-        </section>
+        </details>
 
-        <section class="control-panel">
-          <label for="phaseSelect">Depth phase</label>
+        <details class="control-panel" open>
+          <summary>Build your tactic</summary>
+          <label for="phaseSelect">Tactic phase</label>
           <select id="phaseSelect">
             <option value="ip">In Possession</option>
             <option value="oop">Out of Possession</option>
@@ -86,18 +90,22 @@
           <p class="hint">
             Switch phase to build each shape, then set the position and role for that phase.
           </p>
-        </section>
+        </details>
 
-        <section class="control-panel">
-          <label for="roleSelect">Position / role finder</label>
+        <details class="control-panel">
+          <summary>Advanced exports</summary>
+          <label for="roleSelect">Selected tactic role</label>
           <select id="roleSelect"></select>
           <button id="downloadBtn" type="button">Export Analysis</button>
           <button id="downloadDepthBtn" type="button">Export Depth Chart</button>
           <button id="downloadTacticBriefBtn" type="button">Export Tactic Brief</button>
-        </section>
+          <button id="downloadSquadViewBtn" type="button">Download Squad Column Checklist</button>
+          <button id="sampleBtn" type="button">Load Sample Squad Only</button>
+        </details>
 
-        <section class="control-panel">
-          <label for="projectName">Project save</label>
+        <details class="control-panel">
+          <summary>Save full project</summary>
+          <label for="projectName">Project name</label>
           <input id="projectName" type="text" placeholder="Save name" value="My tactic project" />
           <button id="saveProjectBtn" class="primary-btn" type="button">Save Local Project</button>
           <select id="projectSelect" aria-label="Saved projects"></select>
@@ -106,9 +114,9 @@
             <button id="deleteProjectBtn" type="button">Delete</button>
           </div>
           <p class="hint">
-            Saved locally in this browser for now. Cloud accounts can be added later.
+            A project saves the squad, transfers and tactic together in this browser.
           </p>
-        </section>
+        </details>
       </aside>
 
       <section class="workspace">
@@ -158,18 +166,51 @@
         </section>
 
         <nav class="tabs" aria-label="Analysis views">
-          <button class="tab active" type="button" data-view="overview">Tactic Board</button>
-          <button class="tab" type="button" data-view="recommend">Recommendation</button>
+          <button class="tab active" type="button" data-view="overview">Start</button>
           <button class="tab" type="button" data-view="roles">Best XI</button>
           <button class="tab" type="button" data-view="depth">Depth</button>
-          <button class="tab" type="button" data-view="scouting">Scouting</button>
-          <button class="tab" type="button" data-view="reports">Reports</button>
-          <button class="tab" type="button" data-view="setup">FM Setup</button>
-          <button class="tab" type="button" data-view="business">Pricing</button>
-          <button class="tab" type="button" data-view="data">Data</button>
+          <button class="tab" type="button" data-view="scouting">Transfers</button>
+          <button class="tab" type="button" data-view="recommend">Tactic Ideas</button>
+          <button class="tab" type="button" data-view="reports">Saves</button>
+          <button class="tab" type="button" data-view="setup">Setup Guide</button>
+          <button class="tab" type="button" data-view="business">Upgrade</button>
+          <button class="tab advanced-tab" type="button" data-view="data">Raw Data</button>
         </nav>
 
         <section id="overview" class="view active">
+          <section class="quick-start panel">
+            <div class="panel-head">
+              <h3>What To Do First</h3>
+              <span class="tag">Simple workflow</span>
+            </div>
+            <div class="quick-grid">
+              <article class="quick-card">
+                <span>Step 1</span>
+                <strong>Get your FM export ready</strong>
+                <p>Download the column checklists, install the FM Scout export plugin, then export your squad to CSV.</p>
+                <button id="quickSetupBtn" class="primary-btn" type="button">Download + Instructions</button>
+              </article>
+              <article class="quick-card">
+                <span>Step 2</span>
+                <strong>Upload your squad</strong>
+                <p>Pick the CSV made by the plugin. The health check will tell you if anything important is missing.</p>
+                <button id="quickUploadSquadBtn" type="button">Choose Squad CSV</button>
+              </article>
+              <article class="quick-card">
+                <span>Step 3</span>
+                <strong>Build or load tactic</strong>
+                <p>Use a template, save your own tactic, then check Best XI, Depth and Transfers.</p>
+                <button id="quickTacticBtn" type="button">Build Tactic</button>
+              </article>
+              <article class="quick-card">
+                <span>Not ready?</span>
+                <strong>Try the demo</strong>
+                <p>Loads a sample squad, tactic and transfer shortlist so you can see the value instantly.</p>
+                <button id="quickDemoBtn" type="button">Try Demo</button>
+              </article>
+            </div>
+          </section>
+
           <section class="panel result-panel">
             <div class="panel-head">
               <h3>Squad Fit Report</h3>
@@ -393,44 +434,49 @@
           <div class="analysis-grid">
             <section class="panel">
               <div class="panel-head">
-                <h3>FM26 Export Setup</h3>
-                <span class="tag">Plugin workflow</span>
+                <h3>Get Your FM26 Data Out</h3>
+                <span class="tag">Start here first</span>
               </div>
+              <p class="panel-intro">This website needs a CSV export from FM26. The fastest route is: download this setup pack, install the FM Scout export plugin, export your Squad screen, then upload the CSV here.</p>
               <div class="download-grid">
-                <button id="downloadSetupPackBtn" class="primary-btn" type="button">Download Setup Pack</button>
-                <button id="setupSquadViewBtn" type="button">Squad Column Checklist</button>
-                <button id="downloadShortlistViewBtn" type="button">Scouting Column Checklist</button>
+                <button id="downloadSetupPackBtn" class="primary-btn" type="button">Download Everything Needed</button>
+                <button id="setupSquadViewBtn" type="button">Squad Columns Only</button>
+                <button id="downloadShortlistViewBtn" type="button">Transfer Columns Only</button>
                 <button id="downloadTacticCaptureBtn" type="button">Tactic Capture View</button>
               </div>
               <div class="step-list">
                 <article>
-                  <strong>1. Download the FM Scout export plugin</strong>
+                  <strong>1. Download this website's setup pack</strong>
+                  <p>Click Download Everything Needed above. It gives you the squad column checklist, transfer shortlist checklist and tactic capture sheet. These files tell you which FM columns to show before exporting.</p>
+                </article>
+                <article>
+                  <strong>2. Download the FM Scout export plugin</strong>
                   <p>FM26 no longer has the old reliable print-screen export route. Use FM26 Player Export by vinteset from FM Scout. It is a BepInEx plugin that exports the visible Squad or Player Search table to CSV and HTML.</p>
                   <p><a href="https://www.fmscout.com/a-fm26-player-csv-export.html" target="_blank" rel="noreferrer">Open FM Scout FM26 Player Export</a></p>
                 </article>
                 <article>
-                  <strong>2. Install BepInEx and the plugin</strong>
+                  <strong>3. Install BepInEx and the plugin</strong>
                   <p>FM Scout lists the requirement as FM26 on Steam/Windows plus BepInEx 6 for Unity IL2CPP. Install BepInEx in your Football Manager 26 game folder, launch FM26 once, then put FM26PlayerExport.dll inside BepInEx\plugins\FM26PlayerExport.</p>
                 </article>
                 <article>
-                  <strong>3. Set up the columns before exporting</strong>
+                  <strong>4. Set up the columns before exporting</strong>
                   <p>The plugin exports the columns currently visible on screen, so the FM view matters. Use Squad Column Checklist for your own squad and Scouting Column Checklist for transfer targets. In FM, open Squad or Player Search, customise the table columns, then add the checklist attributes in the same order where possible.</p>
                   <p>Make sure the view includes Player, Age and Position as well as the attributes. The app can still import without Position, but role scores are less useful because it cannot tell who naturally plays each position.</p>
                 </article>
                 <article>
-                  <strong>4. Export the visible list from FM26</strong>
+                  <strong>5. Export the visible list from FM26</strong>
                   <p>Use the Squad screen for your club, or Scouting > Player Search / Shortlist for transfers. Show every player you want, select the rows if the plugin needs it, press F8 once to re-scan the table, then press Ctrl + P to export. Leave the mouse alone while it captures. On newer plugin builds, F9 may export instead; on older builds, F9 is only a diagnostic key.</p>
                 </article>
                 <article>
-                  <strong>5. Find the CSV</strong>
+                  <strong>6. Find the CSV</strong>
                   <p>The plugin saves exports inside your Sports Interactive documents folder. Check Documents\Sports Interactive\Football Manager 2026 first, then Football Manager 26. Newer v4 builds may create an FM26PlayerExport by vinteset folder; older builds can save files directly as player_export_date_time.csv.</p>
                 </article>
                 <article>
-                  <strong>6. Upload it here</strong>
+                  <strong>7. Upload it here</strong>
                   <p>Come back to this website, click Import squad CSV at the top left, choose the exported CSV, TSV or TXT file, and the players will load into the analysis table. Use your squad export for tactic depth, or upload a shortlist export to rate transfer targets in the Scouting tab. If the export uses semicolons, the website will still detect it.</p>
                 </article>
                 <article>
-                  <strong>7. Rate squad or transfer targets</strong>
+                  <strong>8. Rate squad or transfer targets</strong>
                   <p>Build your tactic on the board, then use Best XI and Depth Chart for your squad. For recruitment, open Scouting, choose the exact phase, position and role you want, and the uploaded players are ranked 1-100 for that job.</p>
                 </article>
               </div>
@@ -574,6 +620,6 @@
       </section>
     </main>
 
-    <script src="app.js?v=consumer-flow-2"></script>
+    <script src="app.js?v=usability-flow"></script>
   </body>
 </html>

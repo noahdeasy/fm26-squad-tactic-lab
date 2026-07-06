@@ -56,7 +56,7 @@ Stripe needs a real public website URL. Do not use `127.0.0.1`, `localhost` or a
 
 The app has Stripe Payment Links built in for Pro monthly, Creator monthly and Lifetime GBP 39. For fully automatic unlocks after payment, move access checks to a backend with accounts, webhooks and server-side entitlements; frontend-only access checks are useful for testing and manual fulfilment but not secure.
 
-Owner access is hidden from consumers. Locally, open `index.html?v=consumer-flow-2&owner=OWNER-ACCESS-2026` to unlock owner mode in your browser.
+Owner access is hidden from consumers. Locally, open `index.html?v=usability-flow&owner=OWNER-ACCESS-2026` to unlock owner mode in your browser.
 
 ## Scoring Model
 
@@ -105,7 +105,7 @@ Official FM26 material confirms separate in-possession and out-of-possession rol
 For the most reliable local test, double-click `start-site.bat` and keep the terminal window open. It starts the site at:
 
 ```text
-http://127.0.0.1:4173/index.html?v=consumer-flow-2
+http://127.0.0.1:4173/index.html?v=usability-flow
 ```
 
 If you prefer manual commands, run:
