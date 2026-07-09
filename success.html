@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Access Unlocked - Squad Tactic Lab</title>
+    <link rel="stylesheet" href="styles.css?v=usability-flow" />
+    <style>
+      .success-shell {
+        display: grid;
+        place-items: center;
+        min-height: 100vh;
+        padding: 24px;
+      }
+      .success-card {
+        width: min(480px, 100%);
+        display: grid;
+        gap: 14px;
+        padding: 28px;
+        border: 1px solid var(--line-soft);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, .025);
+        box-shadow: var(--shadow);
+        text-align: center;
+      }
+      .success-card .brand-mark {
+        margin: 0 auto;
+      }
+      .success-card a.primary-btn {
+        display: inline-grid;
+        place-items: center;
+        text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="success-shell">
+      <section class="success-card">
+        <div class="brand-mark">26</div>
+        <h1 id="statusTitle">Checking your payment...</h1>
+        <p id="statusText" class="muted">Hang on while we confirm your checkout with Stripe.</p>
+        <a id="backLink" class="primary-btn" href="index.html?v=usability-flow" style="display:none;">Back To Squad Tactic Lab</a>
+        <p id="scopeNote" class="import-status">
+          Access unlocks in this browser only unless you were signed in. If you switch browsers or devices without an account, use the same purchase confirmation to redeem your code again from the Upgrade tab.
+        </p>
+      </section>
+    </main>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
+    <script>
+      const entitlementKey = "fm26SquadTacticLabEntitlement";
+      const config = window.SUPABASE_CONFIG || { url: "", anonKey: "" };
+      const supabaseClient = (config.url && config.anonKey && window.supabase)
+        ? window.supabase.createClient(config.url, config.anonKey)
+        : null;
+
+      function setStatus(title, text, showBack) {
+        document.querySelector("#statusTitle").textContent = title;
+        document.querySelector("#statusText").textContent = text;
+        document.querySelector("#backLink").style.display = showBack ? "inline-grid" : "none";
+      }
+
+      async function verify() {
+        const params = new URLSearchParams(window.location.search);
+        const sessionId = params.get("session_id");
+        if (!sessionId) {
+          setStatus(
+            "No checkout session found",
+            "Open this page again from your Stripe confirmation email, or paste your access code manually in the Upgrade tab.",
+            true
+          );
+          return;
+        }
+
+        try {
+          const headers = {};
+          if (supabaseClient) {
+            const { data } = await supabaseClient.auth.getSession();
+            const token = data?.session?.access_token;
+            if (token) headers.Authorization = `Bearer ${token}`;
+          }
+          const response = await fetch(`/.netlify/functions/verify-checkout?session_id=${encodeURIComponent(sessionId)}`, { headers });
+          const data = await response.json();
+          if (!data.ok) {
+            setStatus("Could not confirm payment yet", data.error || "Please try again in a moment or contact support.", true);
+            return;
+          }
+          const entitlement = {
+            plan: data.plan,
+            source: "stripe-checkout",
+            code: sessionId,
+            updatedAt: new Date().toISOString()
+          };
+          localStorage.setItem(entitlementKey, JSON.stringify(entitlement));
+          const accountNote = data.account === "unlocked"
+            ? "This is also saved to your account, so it follows you to other devices."
+            : "This browser is unlocked. Sign in and use \"Move my local saves to my account\" on the Upgrade tab to carry it to your account.";
+          if (document.querySelector("#scopeNote")) document.querySelector("#scopeNote").textContent = accountNote;
+          setStatus(`${data.plan[0].toUpperCase()}${data.plan.slice(1)} access unlocked`, "Your payment is confirmed and this browser now has full access.", true);
+        } catch (err) {
+          setStatus("Something went wrong", "We could not reach the verification service. Try reloading this page.", true);
+        }
+      }
+
+      verify();
+    </script>
+  </body>
+</html>

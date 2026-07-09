@@ -50,13 +50,39 @@ The app exports a tactic brief, but it does not yet generate a valid FM `.fmf` t
 
 ## Pricing And Payments
 
-The Pricing tab is customer-facing. Free mode lets users test the core workflow, while Pro, Creator and Lifetime buttons open Stripe-hosted checkout pages.
+The Upgrade tab is customer-facing. Free mode lets users test the core workflow (including the full Best XI and Tactic Recommendation), while Pro, Creator and Lifetime buttons open Stripe-hosted checkout pages. Pro is shown as the recommended plan, Lifetime sits next to it, and Creator is tucked behind a "Making FM content?" toggle so first-time visitors aren't shown four equal options at once.
 
 Stripe needs a real public website URL. Do not use `127.0.0.1`, `localhost` or a local file path for Stripe, because those only work on your computer. Use a deployed URL such as `https://squad-tactic-lab.netlify.app`, `https://yourname.github.io/squad-tactic-lab/` or your own domain.
 
-The app has Stripe Payment Links built in for Pro monthly, Creator monthly and Lifetime GBP 39. For fully automatic unlocks after payment, move access checks to a backend with accounts, webhooks and server-side entitlements; frontend-only access checks are useful for testing and manual fulfilment but not secure.
+The app has Stripe Payment Links built in for Pro monthly, Creator monthly and Lifetime GBP 39. Users can also start a one-time, 3-day free Pro trial from the Upgrade tab (no payment) - it self-expires and can only be used once per browser.
+
+### Automatic unlock after checkout
+
+Purchases now unlock automatically via `success.html` and a Netlify Function (`netlify/functions/verify-checkout.js`), instead of requiring you to hand out a licence code manually every time. Setup:
+
+1. In Netlify, open Site configuration -> Environment variables and add `STRIPE_SECRET_KEY` (your Stripe secret key, starts with `sk_live_` or `sk_test_`). Redeploy after adding it.
+2. Optional but recommended: also add `STRIPE_PRICE_PRO`, `STRIPE_PRICE_CREATOR` and `STRIPE_PRICE_LIFETIME` with the Stripe Price IDs for each plan. Without these, the function falls back to matching on amount (GBP 4.99/9.99/3900p) and mode, which breaks if you change prices later.
+3. In the Stripe Dashboard, open each Payment Link (Pro, Creator, Lifetime) -> edit -> "After payment" -> "Don't show confirmation page" -> redirect customers to your website, and set the URL to `https://your-deployed-site/success.html?session_id={CHECKOUT_SESSION_ID}`. Stripe fills in the real session ID automatically.
+4. Test with a real Stripe test-mode payment: complete checkout, confirm you land on `success.html`, see "access unlocked", and that the Upgrade tab now shows the paid plan.
+
+This unlock is always saved to the browser (localStorage) so it works even without Supabase configured. If the customer was signed in during checkout, `verify-checkout.js` also verifies their Supabase session token and saves the plan to their account (see "Accounts And Cloud Saves" below), so it follows them to other devices too. A customer who buys while signed out can still sign in afterwards and use "Move my local saves to my account" on the Upgrade tab to carry the unlock and their saves onto their account. If the function or Stripe is unreachable, users can still be unlocked manually by giving them a code added to the `licenceCodes` map in `app.js` and having them paste it into "Have a purchase or access code?" on the Upgrade tab.
 
 Owner access is hidden from consumers. Locally, open `index.html?v=usability-flow&owner=OWNER-ACCESS-2026` to unlock owner mode in your browser.
+
+## Accounts And Cloud Saves
+
+Free accounts (email + password, via Supabase Auth) let saved squads, transfer lists, tactics, projects and paid access follow a user across browsers and devices instead of living only in `localStorage`. The app still works exactly as it always has - fully browser-local, no sign-in required - until you set this up, because every account-related call is guarded behind `supabaseClient` being non-null.
+
+Setup:
+
+1. Create a free project at [supabase.com](https://supabase.com).
+2. Open the SQL Editor in that project, paste in the contents of [`supabase/schema.sql`](supabase/schema.sql), and run it. This creates the `entitlements` and `cloud_saves` tables with row-level security, so a signed-in user can only ever read or write their own rows.
+3. In Supabase, open Project Settings -> API. Copy the "Project URL" and the "anon public" key into [`supabase-config.js`](supabase-config.js) (`window.SUPABASE_CONFIG.url` and `.anonKey`). Both files (`index.html` and `success.html`) already load this one config file, so you only fill it in once. These two values are meant to be public - the anon key cannot bypass row-level security - so it is fine that they end up in client-side code.
+4. Still in Project Settings -> API, copy the "service_role" key. This one is secret - it bypasses row-level security entirely. Add it to Netlify as an environment variable named `SUPABASE_SERVICE_ROLE_KEY`, and add the Project URL again as `SUPABASE_URL` (Netlify Functions cannot read `supabase-config.js`, so the Netlify Function needs its own copy as an env var). Never put the service-role key in any file that ships to the browser.
+5. Redeploy. New visitors will see an "Account" panel at the top of the sidebar to sign up or log in. Existing users who already had local-only saves can sign up and click "Move My Local Saves To My Account" once to push everything they already had into their new account.
+6. By default Supabase requires email confirmation before a session is issued (the app shows "Check your email to confirm your account" in that case). You can turn this off in Supabase -> Authentication -> Providers -> Email if you want instant sign-in during early testing, but keep it on before a public launch.
+
+What is and is not synced: saved squad lists, transfer shortlists, tactics, full projects and the user's plan/entitlement all sync. Uploaded CSVs, the current tactic board and in-progress (unsaved) work stay local until the user saves them, exactly as before.
 
 ## Scoring Model
 
@@ -155,10 +181,10 @@ That uses `npx netlify deploy --dir=. --prod`. The first time, Netlify may ask y
 ## Next Product Steps
 
 - Add a proper FM squad-view export template and map every FM attribute.
-- Add real user accounts, server-side entitlements and cloud saves before launching paid access publicly.
 - Add a complete editable FM26 in-possession and out-of-possession role library.
-- Add save files/projects so different squads can be compared.
-- Replace local-only saves with cloud accounts if subscriptions are added.
-- Add a backend webhook so successful Stripe payments automatically unlock Pro, Creator or Lifetime access on the buyer's account.
+- Once real users have tried the app, replace the "coming soon" placeholder in the Upgrade tab's testimonials section with real creator/player quotes - do not invent quotes before then.
+- Password-reset flow for accounts (Supabase supports this out of the box, but the app has no "forgot password" link yet).
+- A Stripe customer portal link so subscribers can cancel or update their card themselves instead of emailing support.
+- Server-side Stripe webhook (in addition to the success-page verification) so a subscription cancellation or renewal failure actually revokes access, not just grants it.
 - Add deeper explainable recommendations showing exact attribute deltas by role.
 - Investigate whether FM `.fmf` tactic import/export can be parsed or generated safely.

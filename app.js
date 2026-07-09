@@ -14,6 +14,8 @@ const state = {
   paymentLinks: {},
   customProfiles: {},
   sharedReport: null,
+  session: null,
+  user: null,
   scoutTarget: {
     phase: "ip",
     position: "ST",
@@ -30,6 +32,19 @@ const savedTacticsKey = "fm26SquadTacticLabSavedTactics";
 const entitlementKey = "fm26SquadTacticLabEntitlement";
 const creatorLeadsKey = "fm26SquadTacticLabCreatorLeads";
 const paymentLinksKey = "fm26SquadTacticLabPaymentLinks";
+
+// Public Supabase project values live in supabase-config.js (shared with
+// success.html) so there is one place to fill them in, not two. The app
+// works exactly as it always has (browser-only saves) while they are blank.
+const supabaseConfig = window.SUPABASE_CONFIG || { url: "", anonKey: "" };
+
+const supabaseClient = (supabaseConfig.url && supabaseConfig.anonKey && window.supabase)
+  ? window.supabase.createClient(supabaseConfig.url, supabaseConfig.anonKey)
+  : null;
+
+function cloudEnabled() {
+  return Boolean(supabaseClient && state.user);
+}
 
 const planRank = { free: 0, pro: 1, lifetime: 1, creator: 2, owner: 3 };
 const planCopy = {
@@ -1051,6 +1066,17 @@ const els = {
   resetLicenceBtn: document.querySelector("#resetLicenceBtn"),
   licenceStatus: document.querySelector("#licenceStatus"),
   ownerUnlockBtn: document.querySelector("#ownerUnlockBtn"),
+  startTrialBtn: document.querySelector("#startTrialBtn"),
+  accountSignedOut: document.querySelector("#accountSignedOut"),
+  accountSignedIn: document.querySelector("#accountSignedIn"),
+  accountEmail: document.querySelector("#accountEmail"),
+  accountPassword: document.querySelector("#accountPassword"),
+  accountEmailLabel: document.querySelector("#accountEmailLabel"),
+  accountStatus: document.querySelector("#accountStatus"),
+  signUpBtn: document.querySelector("#signUpBtn"),
+  signInBtn: document.querySelector("#signInBtn"),
+  signOutBtn: document.querySelector("#signOutBtn"),
+  syncLocalSavesBtn: document.querySelector("#syncLocalSavesBtn"),
   proPaymentLinkInput: document.querySelector("#proPaymentLinkInput"),
   creatorPaymentLinkInput: document.querySelector("#creatorPaymentLinkInput"),
   lifetimePaymentLinkInput: document.querySelector("#lifetimePaymentLinkInput"),
@@ -1153,8 +1179,31 @@ function persistPaymentLinks() {
   localStorage.setItem(paymentLinksKey, JSON.stringify(state.paymentLinks));
 }
 
+function isEntitlementActive() {
+  const expiresAt = state.entitlement?.expiresAt;
+  if (!expiresAt) return true;
+  return new Date(expiresAt).getTime() > Date.now();
+}
+
 function currentPlan() {
+  if (!isEntitlementActive()) return "free";
   return state.entitlement?.plan || "free";
+}
+
+const trialUsedKey = "fm26SquadTacticLabTrialUsed";
+const trialLengthMs = 3 * 24 * 60 * 60 * 1000;
+
+function startTrial() {
+  if (localStorage.getItem(trialUsedKey)) {
+    if (els.licenceStatus) els.licenceStatus.textContent = "Your free trial has already been used on this browser. Upgrade to Pro to keep full access.";
+    return;
+  }
+  const expiresAt = new Date(Date.now() + trialLengthMs).toISOString();
+  state.entitlement = { plan: "pro", source: "trial", code: "", updatedAt: new Date().toISOString(), expiresAt };
+  persistEntitlement();
+  localStorage.setItem(trialUsedKey, "1");
+  cloudUpsertEntitlement(state.entitlement);
+  render();
 }
 
 function hasAccess(requiredPlan = "pro") {
@@ -1184,6 +1233,7 @@ function bindGateButtons() {
 function applyEntitlement(plan, source = "manual", code = "") {
   state.entitlement = { plan, source, code, updatedAt: new Date().toISOString() };
   persistEntitlement();
+  cloudUpsertEntitlement(state.entitlement);
   render();
 }
 
@@ -1201,6 +1251,7 @@ function applyLicenceCode() {
 function resetLicence() {
   state.entitlement = { plan: "free", source: "default", code: "" };
   persistEntitlement();
+  cloudUpsertEntitlement(state.entitlement);
   render();
 }
 
@@ -1211,6 +1262,171 @@ function applyHiddenOwnerAccess() {
   if (match?.plan === "owner") {
     applyEntitlement("owner", "hidden-owner", String(ownerCode).trim().toUpperCase());
   }
+}
+
+// --- Account (Supabase) -----------------------------------------------
+// Everything below degrades to a no-op when supabaseClient is null (i.e.
+// supabaseConfig is still blank), so the existing browser-only save/entitlement
+// flow keeps working exactly as before until a real Supabase project is wired up.
+
+function renderAccountPanel() {
+  const signedIn = Boolean(state.user);
+  if (els.accountSignedOut) els.accountSignedOut.style.display = signedIn ? "none" : "block";
+  if (els.accountSignedIn) els.accountSignedIn.style.display = signedIn ? "block" : "none";
+  if (els.accountEmailLabel) els.accountEmailLabel.textContent = state.user?.email || "";
+  if (els.accountStatus && !signedIn) {
+    els.accountStatus.textContent = supabaseClient
+      ? "Not signed in. Saves and access stay in this browser only."
+      : "Accounts are not set up on this deployment yet.";
+  }
+}
+
+async function refreshSession() {
+  if (!supabaseClient) {
+    renderAccountPanel();
+    return;
+  }
+  const { data } = await supabaseClient.auth.getSession();
+  state.session = data?.session || null;
+  state.user = state.session?.user || null;
+  renderAccountPanel();
+  if (state.user) await cloudPullAll();
+}
+
+function warnAccountsNotConfigured() {
+  if (els.accountStatus) els.accountStatus.textContent = "Accounts are not set up on this deployment yet.";
+}
+
+async function handleSignUp() {
+  if (!supabaseClient) return warnAccountsNotConfigured();
+  const email = els.accountEmail?.value?.trim();
+  const password = els.accountPassword?.value || "";
+  if (!email || password.length < 6) {
+    if (els.accountStatus) els.accountStatus.textContent = "Enter an email and a password of at least 6 characters.";
+    return;
+  }
+  const { data, error } = await supabaseClient.auth.signUp({ email, password });
+  if (error) {
+    if (els.accountStatus) els.accountStatus.textContent = error.message;
+    return;
+  }
+  if (!data.session) {
+    if (els.accountStatus) els.accountStatus.textContent = "Check your email to confirm your account, then log in.";
+    return;
+  }
+  state.session = data.session;
+  state.user = data.session.user;
+  renderAccountPanel();
+  await syncLocalSavesToCloud();
+}
+
+async function handleSignIn() {
+  if (!supabaseClient) return warnAccountsNotConfigured();
+  const email = els.accountEmail?.value?.trim();
+  const password = els.accountPassword?.value || "";
+  const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+  if (error) {
+    if (els.accountStatus) els.accountStatus.textContent = error.message;
+    return;
+  }
+  state.session = data.session;
+  state.user = data.session.user;
+  renderAccountPanel();
+  await cloudPullAll();
+  if (els.accountStatus) els.accountStatus.textContent = "Signed in. Your saved squads, tactics and access are synced.";
+}
+
+async function handleSignOut() {
+  if (!supabaseClient) return;
+  await supabaseClient.auth.signOut();
+  state.session = null;
+  state.user = null;
+  renderAccountPanel();
+  if (els.accountStatus) els.accountStatus.textContent = "Signed out. Saves and access now stay in this browser only.";
+}
+
+function cloudRowToItem(row) {
+  return { ...row.payload, id: row.local_id };
+}
+
+async function cloudPullAll() {
+  if (!cloudEnabled()) return;
+  const { data: saves, error: savesError } = await supabaseClient
+    .from("cloud_saves")
+    .select("kind, local_id, payload")
+    .eq("user_id", state.user.id);
+  if (!savesError && saves) {
+    state.savedSquadLists = saves.filter((row) => row.kind === "squad").map(cloudRowToItem);
+    state.savedTransferLists = saves.filter((row) => row.kind === "transfer").map(cloudRowToItem);
+    state.savedTactics = saves.filter((row) => row.kind === "tactic").map(cloudRowToItem);
+    state.projects = saves.filter((row) => row.kind === "project").map(cloudRowToItem);
+    persistSavedPlayerLists();
+    persistProjects();
+  }
+  const { data: entitlementRow, error: entitlementError } = await supabaseClient
+    .from("entitlements")
+    .select("plan, source, code, expires_at, updated_at")
+    .eq("user_id", state.user.id)
+    .maybeSingle();
+  if (!entitlementError && entitlementRow) {
+    state.entitlement = {
+      plan: entitlementRow.plan,
+      source: entitlementRow.source,
+      code: entitlementRow.code || "",
+      updatedAt: entitlementRow.updated_at,
+      expiresAt: entitlementRow.expires_at || undefined
+    };
+    persistEntitlement();
+  }
+  render();
+}
+
+async function cloudUpsertSave(kind, item) {
+  if (!cloudEnabled() || !item) return;
+  await supabaseClient.from("cloud_saves").upsert({
+    user_id: state.user.id,
+    kind,
+    local_id: item.id,
+    name: item.name || "",
+    payload: item,
+    updated_at: new Date().toISOString()
+  }, { onConflict: "user_id,kind,local_id" });
+}
+
+async function cloudDeleteSave(kind, localId) {
+  if (!cloudEnabled()) return;
+  await supabaseClient.from("cloud_saves")
+    .delete()
+    .eq("user_id", state.user.id)
+    .eq("kind", kind)
+    .eq("local_id", localId);
+}
+
+async function cloudUpsertEntitlement(entitlement) {
+  if (!cloudEnabled()) return;
+  await supabaseClient.from("entitlements").upsert({
+    user_id: state.user.id,
+    plan: entitlement.plan,
+    source: entitlement.source,
+    code: entitlement.code || "",
+    expires_at: entitlement.expiresAt || null,
+    updated_at: new Date().toISOString()
+  }, { onConflict: "user_id" });
+}
+
+async function syncLocalSavesToCloud() {
+  if (!cloudEnabled()) return;
+  if (els.accountStatus) els.accountStatus.textContent = "Syncing your local saves to your account...";
+  const pushes = [
+    ...state.savedSquadLists.map((item) => cloudUpsertSave("squad", item)),
+    ...state.savedTransferLists.map((item) => cloudUpsertSave("transfer", item)),
+    ...state.savedTactics.map((item) => cloudUpsertSave("tactic", item)),
+    ...state.projects.map((item) => cloudUpsertSave("project", item))
+  ];
+  if (currentPlan() !== "free") pushes.push(cloudUpsertEntitlement(state.entitlement));
+  await Promise.all(pushes);
+  await cloudPullAll();
+  if (els.accountStatus) els.accountStatus.textContent = "Local saves synced to your account.";
 }
 
 function escapeHtml(text) {
@@ -2626,11 +2842,28 @@ function outreachMessage(lead = selectedCreatorLead()) {
 
 function renderBusinessTools() {
   const plan = currentPlan();
+  const trialUsed = Boolean(localStorage.getItem(trialUsedKey));
+  const trialActive = state.entitlement?.source === "trial" && isEntitlementActive();
   if (els.billingStatusTag) els.billingStatusTag.textContent = `${planLabel(plan)} mode`;
   if (els.activePlanLabel) els.activePlanLabel.textContent = `${planLabel(plan)} access`;
   if (els.activePlanText) els.activePlanText.textContent = planCopy[plan] || planCopy.free;
+  if (els.startTrialBtn) {
+    if (trialActive) {
+      const hoursLeft = Math.max(0, Math.ceil((new Date(state.entitlement.expiresAt).getTime() - Date.now()) / 3600000));
+      els.startTrialBtn.textContent = `Trial active - ${hoursLeft}h left`;
+      els.startTrialBtn.disabled = true;
+    } else if (trialUsed || plan !== "free") {
+      els.startTrialBtn.textContent = "Free Trial Used";
+      els.startTrialBtn.disabled = true;
+    } else {
+      els.startTrialBtn.textContent = "Start 3-Day Free Pro Trial";
+      els.startTrialBtn.disabled = false;
+    }
+  }
   if (els.licenceStatus && state.entitlement?.updatedAt) {
-    els.licenceStatus.textContent = `${planLabel(plan)} access active via ${state.entitlement.source || "manual"}.`;
+    els.licenceStatus.textContent = trialActive
+      ? `Pro trial active until ${new Date(state.entitlement.expiresAt).toLocaleString()}.`
+      : `${planLabel(plan)} access active via ${state.entitlement.source || "manual"}.`;
   }
   document.querySelectorAll(".pricing-card").forEach((card) => {
     card.classList.toggle("active-plan", card.dataset.plan === plan || (plan === "owner" && card.dataset.plan === "owner"));
@@ -2819,6 +3052,7 @@ function savePlayerList(type) {
   persistSavedPlayerLists();
   renderSavedPlayerLists();
   renderSavesDashboard();
+  cloudUpsertSave(type, existing || collection[collection.length - 1]);
   if (els.listSaveStatus) els.listSaveStatus.textContent = `Saved ${players.length} ${type === "squad" ? "squad players" : "transfer targets"} as ${name}.`;
 }
 
@@ -2836,6 +3070,7 @@ function saveTactic() {
   persistSavedPlayerLists();
   renderSavedTactics();
   renderSavesDashboard();
+  cloudUpsertSave("tactic", existing || state.savedTactics[state.savedTactics.length - 1]);
   if (els.tacticSaveStatus) els.tacticSaveStatus.textContent = `Saved tactic ${name}.`;
 }
 
@@ -2886,12 +3121,14 @@ function deletePlayerList(type) {
   persistSavedPlayerLists();
   renderSavedPlayerLists();
   renderSavesDashboard();
+  cloudDeleteSave(type, list.id);
   if (els.listSaveStatus) els.listSaveStatus.textContent = `Deleted ${list.name}.`;
 }
 
 function deleteTactic() {
   const tactic = selectedSavedTactic();
   if (!tactic) return;
+  cloudDeleteSave("tactic", tactic.id);
   state.savedTactics = state.savedTactics.filter((saved) => saved.id !== tactic.id);
   persistSavedPlayerLists();
   renderSavedTactics();
@@ -3114,6 +3351,7 @@ function saveProject() {
     state.projects.push(projectPayload(name));
   }
   persistProjects();
+  cloudUpsertSave("project", existing || state.projects[state.projects.length - 1]);
   render();
 }
 
@@ -3146,6 +3384,7 @@ function loadProject() {
 function deleteProject() {
   const project = selectedProject();
   if (!project) return;
+  cloudDeleteSave("project", project.id);
   state.projects = state.projects.filter((savedProject) => savedProject.id !== project.id);
   persistProjects();
   render();
@@ -3596,6 +3835,11 @@ els.downloadProjectJsonBtn?.addEventListener("click", downloadProjectJson);
 els.applyLicenceBtn?.addEventListener("click", applyLicenceCode);
 els.resetLicenceBtn?.addEventListener("click", resetLicence);
 els.ownerUnlockBtn?.addEventListener("click", () => applyEntitlement("owner", "owner-button", hiddenOwnerCode));
+els.startTrialBtn?.addEventListener("click", startTrial);
+els.signUpBtn?.addEventListener("click", handleSignUp);
+els.signInBtn?.addEventListener("click", handleSignIn);
+els.signOutBtn?.addEventListener("click", handleSignOut);
+els.syncLocalSavesBtn?.addEventListener("click", syncLocalSavesToCloud);
 els.savePaymentLinksBtn?.addEventListener("click", savePaymentLinks);
 document.querySelectorAll(".checkout-btn").forEach((button) => {
   button.addEventListener("click", () => startCheckout(button.dataset.plan));
@@ -3621,4 +3865,6 @@ loadCreatorLeads();
 loadPaymentLinks();
 loadSharedReport();
 applyHiddenOwnerAccess();
+renderAccountPanel();
+refreshSession();
 render();

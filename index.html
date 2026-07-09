@@ -4,6 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>FM26 Squad Tactic Lab</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="styles.css?v=usability-flow" />
   </head>
   <body>
@@ -17,18 +20,35 @@
           </div>
         </div>
 
+        <section class="control-panel account-panel">
+          <span class="sidebar-section-label">Account</span>
+          <div id="accountSignedOut">
+            <p class="hint">Create a free account so your saved squads, tactics and paid access follow you across devices instead of living only in this browser.</p>
+            <label for="accountEmail">Email</label>
+            <input id="accountEmail" type="email" placeholder="you@example.com" autocomplete="email" />
+            <label for="accountPassword">Password</label>
+            <input id="accountPassword" type="password" placeholder="At least 6 characters" autocomplete="current-password" />
+            <div class="button-row">
+              <button id="signUpBtn" class="primary-btn" type="button">Sign Up</button>
+              <button id="signInBtn" type="button">Log In</button>
+            </div>
+          </div>
+          <div id="accountSignedIn" style="display:none;">
+            <p class="hint">Signed in as <strong id="accountEmailLabel"></strong>.</p>
+            <button id="syncLocalSavesBtn" type="button">Move My Local Saves To My Account</button>
+            <button id="signOutBtn" type="button">Log Out</button>
+          </div>
+          <p id="accountStatus" class="import-status">Not signed in. Saves and access stay in this browser only.</p>
+        </section>
+
         <section class="control-panel priority-panel">
           <span class="sidebar-section-label">1. Start here</span>
-          <button id="downloadSetupPackSidebarBtn" class="primary-btn" type="button">Download FM Export Pack</button>
-          <button id="goSetupBtn" type="button">Show Export Instructions</button>
-          <label for="csvFile">Upload your squad export</label>
+          <button id="demoModeBtn" class="primary-btn" type="button">Try Demo Mode</button>
+          <label for="csvFile">Or upload your squad export</label>
           <input id="csvFile" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values,text/plain" />
-          <button id="demoModeBtn" type="button">Try Demo Mode</button>
           <p id="importStatus" class="import-status">No file imported yet.</p>
           <div id="importHealth" class="health-card"></div>
-          <p class="hint">
-            New users should download the export pack first, follow the FM setup guide, then upload the CSV made by the FM Scout plugin.
-          </p>
+          <button id="goSetupBtn" type="button">Need help exporting from FM26?</button>
         </section>
 
         <section class="control-panel">
@@ -185,26 +205,26 @@
             </div>
             <div class="quick-grid">
               <article class="quick-card">
-                <span>Step 1</span>
+                <span class="quick-num">1</span>
                 <strong>Get your FM export ready</strong>
                 <p>Download the column checklists, install the FM Scout export plugin, then export your squad to CSV.</p>
                 <button id="quickSetupBtn" class="primary-btn" type="button">Download + Instructions</button>
               </article>
               <article class="quick-card">
-                <span>Step 2</span>
+                <span class="quick-num">2</span>
                 <strong>Upload your squad</strong>
                 <p>Pick the CSV made by the plugin. The health check will tell you if anything important is missing.</p>
                 <button id="quickUploadSquadBtn" type="button">Choose Squad CSV</button>
               </article>
               <article class="quick-card">
-                <span>Step 3</span>
+                <span class="quick-num">3</span>
                 <strong>Build or load tactic</strong>
                 <p>Use a template, save your own tactic, then check Best XI, Depth and Transfers.</p>
                 <button id="quickTacticBtn" type="button">Build Tactic</button>
               </article>
-              <article class="quick-card">
-                <span>Not ready?</span>
-                <strong>Try the demo</strong>
+              <article class="quick-card quick-card-alt">
+                <span class="quick-num quick-num-alt">&#9889;</span>
+                <strong>Not ready? Try the demo</strong>
                 <p>Loads a sample squad, tactic and transfer shortlist so you can see the value instantly.</p>
                 <button id="quickDemoBtn" type="button">Try Demo</button>
               </article>
@@ -444,41 +464,42 @@
                 <button id="downloadShortlistViewBtn" type="button">Transfer Columns Only</button>
                 <button id="downloadTacticCaptureBtn" type="button">Tactic Capture View</button>
               </div>
-              <div class="step-list">
-                <article>
-                  <strong>1. Download this website's setup pack</strong>
+              <p class="setup-expectation">Takes about 5 minutes the first time. Tap a step to open it - already done that part? Skip ahead.</p>
+              <div class="step-list stepper">
+                <details class="step-item" open>
+                  <summary><span class="step-num">1</span> Download this website's setup pack</summary>
                   <p>Click Download Everything Needed above. It gives you the squad column checklist, transfer shortlist checklist and tactic capture sheet. These files tell you which FM columns to show before exporting.</p>
-                </article>
-                <article>
-                  <strong>2. Download the FM Scout export plugin</strong>
+                </details>
+                <details class="step-item">
+                  <summary><span class="step-num">2</span> Download the FM Scout export plugin</summary>
                   <p>FM26 no longer has the old reliable print-screen export route. Use FM26 Player Export by vinteset from FM Scout. It is a BepInEx plugin that exports the visible Squad or Player Search table to CSV and HTML.</p>
                   <p><a href="https://www.fmscout.com/a-fm26-player-csv-export.html" target="_blank" rel="noreferrer">Open FM Scout FM26 Player Export</a></p>
-                </article>
-                <article>
-                  <strong>3. Install BepInEx and the plugin</strong>
+                </details>
+                <details class="step-item">
+                  <summary><span class="step-num">3</span> Install BepInEx and the plugin</summary>
                   <p>FM Scout lists the requirement as FM26 on Steam/Windows plus BepInEx 6 for Unity IL2CPP. Install BepInEx in your Football Manager 26 game folder, launch FM26 once, then put FM26PlayerExport.dll inside BepInEx\plugins\FM26PlayerExport.</p>
-                </article>
-                <article>
-                  <strong>4. Set up the columns before exporting</strong>
+                </details>
+                <details class="step-item">
+                  <summary><span class="step-num">4</span> Set up the columns before exporting</summary>
                   <p>The plugin exports the columns currently visible on screen, so the FM view matters. Use Squad Column Checklist for your own squad and Scouting Column Checklist for transfer targets. In FM, open Squad or Player Search, customise the table columns, then add the checklist attributes in the same order where possible.</p>
                   <p>Make sure the view includes Player, Age and Position as well as the attributes. The app can still import without Position, but role scores are less useful because it cannot tell who naturally plays each position.</p>
-                </article>
-                <article>
-                  <strong>5. Export the visible list from FM26</strong>
+                </details>
+                <details class="step-item">
+                  <summary><span class="step-num">5</span> Export the visible list from FM26</summary>
                   <p>Use the Squad screen for your club, or Scouting > Player Search / Shortlist for transfers. Show every player you want, select the rows if the plugin needs it, press F8 once to re-scan the table, then press Ctrl + P to export. Leave the mouse alone while it captures. On newer plugin builds, F9 may export instead; on older builds, F9 is only a diagnostic key.</p>
-                </article>
-                <article>
-                  <strong>6. Find the CSV</strong>
+                </details>
+                <details class="step-item">
+                  <summary><span class="step-num">6</span> Find the CSV</summary>
                   <p>The plugin saves exports inside your Sports Interactive documents folder. Check Documents\Sports Interactive\Football Manager 2026 first, then Football Manager 26. Newer v4 builds may create an FM26PlayerExport by vinteset folder; older builds can save files directly as player_export_date_time.csv.</p>
-                </article>
-                <article>
-                  <strong>7. Upload it here</strong>
+                </details>
+                <details class="step-item">
+                  <summary><span class="step-num">7</span> Upload it here</summary>
                   <p>Come back to this website, click Import squad CSV at the top left, choose the exported CSV, TSV or TXT file, and the players will load into the analysis table. Use your squad export for tactic depth, or upload a shortlist export to rate transfer targets in the Scouting tab. If the export uses semicolons, the website will still detect it.</p>
-                </article>
-                <article>
-                  <strong>8. Rate squad or transfer targets</strong>
+                </details>
+                <details class="step-item">
+                  <summary><span class="step-num">8</span> Rate squad or transfer targets</summary>
                   <p>Build your tactic on the board, then use Best XI and Depth Chart for your squad. For recruitment, open Scouting, choose the exact phase, position and role you want, and the uploaded players are ranked 1-100 for that job.</p>
-                </article>
+                </details>
               </div>
             </section>
 
@@ -488,30 +509,30 @@
                 <span class="tag">FM Scout tips</span>
               </div>
               <div class="step-list">
-                <article>
-                  <strong>CSV is empty or missing players</strong>
+                <details class="faq-item">
+                  <summary>CSV is empty or missing players</summary>
                   <p>Press F8 in FM26 to re-scan the current screen, then press Ctrl + P again. If you press F9 and no CSV appears, your plugin version is probably using F9 for diagnostics only. Make sure you are on the Squad screen or Player Search screen and that the list is not filtered too tightly.</p>
-                </article>
-                <article>
-                  <strong>F9 works but no file appears</strong>
+                </details>
+                <details class="faq-item">
+                  <summary>F9 works but no file appears</summary>
                   <p>Your installed plugin may be the older 3.x build, where F9 only checks the first row and writes diagnostic logs. Use Ctrl + P to export, or download the newest plugin build from FM Scout if you want the newer hotkey behaviour.</p>
-                </article>
-                <article>
-                  <strong>Headers show as Col1, Col2, Col3</strong>
+                </details>
+                <details class="faq-item">
+                  <summary>Headers show as Col1, Col2, Col3</summary>
                   <p>FM Scout says this means the plugin could not read the column names. Press F8, check the view is visible, then export again.</p>
-                </article>
-                <article>
-                  <strong>Export skips rows</strong>
+                </details>
+                <details class="faq-item">
+                  <summary>Export skips rows</summary>
                   <p>After starting the export, avoid moving the mouse or scrolling manually. The plugin auto-scrolls the table and interference can cause skipped players.</p>
-                </article>
-                <article>
-                  <strong>Only one player exports</strong>
+                </details>
+                <details class="faq-item">
+                  <summary>Only one player exports</summary>
                   <p>Make sure the full Squad or Player Search list is visible, remove tight filters, and select the rows you want before pressing Ctrl + P. If the export still captures one row, press F8 to re-scan the screen and try again.</p>
-                </article>
-                <article>
-                  <strong>Mac or non-Steam saves</strong>
+                </details>
+                <details class="faq-item">
+                  <summary>Mac or non-Steam saves</summary>
                   <p>The FM Scout page lists Steam/Windows as the supported requirement. Treat Mac, Epic or other setups as unconfirmed unless the plugin author updates support.</p>
-                </article>
+                </details>
               </div>
             </section>
 
@@ -558,37 +579,78 @@
         <section id="business" class="view">
           <section class="panel">
             <div class="panel-head">
-              <h3>Pricing</h3>
+              <h3>Your Access</h3>
               <span id="billingStatusTag" class="tag">Choose your plan</span>
+            </div>
+            <div class="billing-console">
+              <div>
+                <strong id="activePlanLabel">Free access</strong>
+                <p id="activePlanText" class="muted">Free users can test uploads, the tactic board and preview rows before upgrading.</p>
+              </div>
+              <button id="startTrialBtn" type="button">Start 3-Day Free Pro Trial</button>
+              <label for="licenceCodeInput">Have a purchase or access code?
+                <input id="licenceCodeInput" type="text" placeholder="Enter code" autocomplete="off" />
+              </label>
+              <button id="applyLicenceBtn" class="primary-btn" type="button">Unlock</button>
+              <button id="resetLicenceBtn" type="button">Reset To Free</button>
+            </div>
+            <p id="licenceStatus" class="import-status">Bought Pro, Creator or Lifetime? Paste the code from your confirmation to unlock instantly. Checked out just now? <a href="success.html">Finish unlocking here</a>.</p>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <h3>Pricing</h3>
+              <span class="tag">Choose your plan</span>
             </div>
             <p class="panel-intro">Start free, then upgrade when you want deeper squad analysis, transfer comparisons and export-ready reports.</p>
             <div class="tier-grid">
               <article class="pricing-card" data-plan="free">
                 <strong>Free</strong>
                 <span class="tag">Try it first</span>
-                <p>Upload a squad, build your tactic, preview role scores, see basic depth and test scouting results.</p>
+                <p>Upload a squad, build your tactic, see your full Best XI and Tactic Recommendation, and preview scouting and depth.</p>
                 <small>No payment needed to see whether the tool works for your save.</small>
               </article>
-              <article class="pricing-card" data-plan="pro">
+              <article class="pricing-card recommended-plan" data-plan="pro">
+                <span class="ribbon">Most players choose this</span>
                 <strong>Pro - GBP 4.99/mo</strong>
-                <span class="tag">Most players</span>
+                <span class="tag">Recommended</span>
                 <p>Unlock full depth charts, unlimited scouting, recommended tactics, transfer upgrade comparisons, custom weights, saved projects and exports.</p>
-                <button class="checkout-btn primary-btn" type="button" data-plan="pro">Upgrade To Pro</button>
-                <small>Best for normal saves, rebuilds and transfer windows.</small>
-              </article>
-              <article class="pricing-card" data-plan="creator">
-                <strong>Creator - GBP 9.99/mo</strong>
-                <span class="tag">Content tools</span>
-                <p>Everything in Pro plus creator reports, share cards and cleaner outputs for videos, streams and save updates.</p>
-                <button class="checkout-btn primary-btn" type="button" data-plan="creator">Upgrade To Creator</button>
-                <small>Built for FM content creators and save storytellers.</small>
+                <button class="checkout-btn gold-btn" type="button" data-plan="pro">Upgrade To Pro</button>
+                <small>Best for normal saves, rebuilds and transfer windows. Try it free for 3 days above.</small>
               </article>
               <article class="pricing-card" data-plan="lifetime">
                 <strong>Lifetime - GBP 39</strong>
                 <span class="tag">Launch offer</span>
-                <p>One-time permanent access for users who would rather avoid a subscription.</p>
-                <button class="checkout-btn" type="button" data-plan="lifetime">Get Lifetime Access</button>
+                <p>One-time permanent access for users who would rather avoid a subscription. Same feature set as Pro.</p>
+                <button class="checkout-btn gold-btn" type="button" data-plan="lifetime">Get Lifetime Access</button>
                 <small>Early-user price while the product grows.</small>
+              </article>
+            </div>
+            <details class="creator-toggle">
+              <summary>Making FM content? See Creator plan</summary>
+              <div class="tier-grid">
+                <article class="pricing-card" data-plan="creator">
+                  <strong>Creator - GBP 9.99/mo</strong>
+                  <span class="tag">Content tools</span>
+                  <p>Everything in Pro plus creator reports, share cards and cleaner outputs for videos, streams and save updates.</p>
+                  <button class="checkout-btn gold-btn" type="button" data-plan="creator">Upgrade To Creator</button>
+                  <small>Built for FM content creators and save storytellers.</small>
+                </article>
+              </div>
+            </details>
+          </section>
+
+          <section class="panel">
+            <div class="panel-head">
+              <h3>What Users Say</h3>
+              <span class="tag">Early access</span>
+            </div>
+            <div id="socialProof" class="ranking-list">
+              <article class="insight">
+                <div>
+                  <strong>Creator reviews coming soon</strong>
+                  <p class="muted">This build is new enough that real quotes from FM creators and players aren't in yet. Real testimonials will replace this note once early users share feedback - nothing here is invented.</p>
+                </div>
               </article>
             </div>
           </section>
@@ -620,6 +682,8 @@
       </section>
     </main>
 
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
     <script src="app.js?v=usability-flow"></script>
   </body>
 </html>
